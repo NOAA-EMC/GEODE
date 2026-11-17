@@ -6,15 +6,7 @@ import numpy as np
 import xarray as xr
 
 from geode.configs.geode_config import geode_config
-from geode.data.keys import (
-    LocationKey,
-    TimeKey,
-    TimeIndexKey,
-    SortedTimeKey,
-    ReceiveTimeKey,
-    ReceiveTimeIndexKey,
-    SortedReceiveTimeKey,
-)
+from geode.data.keys import LocationKey, SortedTimeKey, TimeIndexKey, TimeKey
 
 
 class DataManager:
@@ -31,7 +23,7 @@ class DataManager:
         timestamp: datetime | None = None,
     ) -> str:
         raise NotImplementedError("This method should be implemented by subclasses.")
-    
+
     def put(
         self,
         data_type: str,
@@ -60,7 +52,7 @@ class DataManager:
 
     def _replace_last_elements(
         self,
-        data_type:str,
+        data_type: str,
         data_set: xr.Dataset,
         sub_type: str | None = None,
     ) -> None:
@@ -73,22 +65,21 @@ class DataManager:
         sub_type: str | None = None,
     ) -> xr.DataTree:
 
-        Index, TimeIndex = TimeIndexKey.split('/')
-        SortedTime = SortedTimeKey.split('/')[1]
+        Index, TimeIndex = TimeIndexKey.split("/")
+        SortedTime = SortedTimeKey.split("/")[1]
 
         # Create the new time indices
         time_indices = xr.Dataset(
-            {SortedTime: ([LocationKey], data_tree[TimeKey].values),
-             TimeIndex: ([LocationKey], np.arange(data_tree.sizes[LocationKey]))},
-            # coords=xr.Coordinates(
-            #     {LocationKey: np.arange(data_tree.sizes[LocationKey])},
-            #     indexes={},
-            # ),
+            {
+                SortedTime: ([LocationKey], data_tree[TimeKey].values),
+                TimeIndex: ([LocationKey], np.arange(data_tree.sizes[LocationKey])),
+            }
         )
 
         time_indices = time_indices.sortby(SortedTime)
+        # Store Location only at the root so there is no child array to append.
         data_tree[Index] = time_indices
-        
+
         if not os.path.exists(self.get_file_path(data_type, sub_type=sub_type)):
             return data_tree
 
@@ -96,39 +87,47 @@ class DataManager:
         original_time_indices = self.get(
             data_type=data_type,
             start_time=time_indices[SortedTime].values[0],
-            end_time=time_indices[SortedTime].values[-1] + np.timedelta64(1, 'us'),
-            filters=[{"variables": [TimeIndexKey, SortedTimeKey]}]
+            end_time=time_indices[SortedTime].values[-1] + np.timedelta64(1, "us"),
+            filters=[{"variables": [TimeIndexKey, SortedTimeKey]}],
         )
 
         # Don't waste time if there are no original time indices to consider
         if original_time_indices.sizes[LocationKey] == 0:
             return data_tree
 
-        original_time_indices = original_time_indices[Index].to_dataset()
+        original_time_indices = original_time_indices[Index].to_dataset(inherit=False)
+        original_time_indices = original_time_indices.drop_vars(
+            LocationKey, errors="ignore"
+        )
+        original_size = original_time_indices.sizes[LocationKey]
 
         # Increment the new time indices to follow the original time indices
-        time_indices[TimeIndex] = time_indices[TimeIndex] + original_time_indices.sizes[LocationKey]
+        time_indices[TimeIndex] = time_indices[TimeIndex] + original_size
 
         # Combine the new and original time indices
-        combined_time_indices = xr.concat([original_time_indices, time_indices], dim=LocationKey)
-        combined_time_indices = combined_time_indices.sortby(SortedTime)
-
-        # Update the Location coordinates so they are sequential after combining the original and new time indices
-        combined_time_indices[LocationKey] = np.arange(combined_time_indices.sizes[LocationKey])
+        combined_time_indices = xr.concat(
+            [original_time_indices, time_indices], dim=LocationKey
+        ).sortby(SortedTime)
 
         # Rewrite the last elements of the combined time indices to the data lake
         self._replace_last_elements(
             data_type=data_type,
-            data_set=combined_time_indices.isel(
-                {LocationKey: slice(0, original_time_indices.sizes[LocationKey])}
-            ),
+            data_set=combined_time_indices.isel({LocationKey: slice(0, original_size)}),
             group=Index,
-            sub_type=sub_type
+            sub_type=sub_type,
         )
 
         # Update the indices in the data tree we are about to add to the data lake
         data_tree[Index] = combined_time_indices.isel(
-            {LocationKey: slice(original_time_indices.sizes[LocationKey], None)}
+            {LocationKey: slice(original_size, None)}
+        )
+        data_tree.dataset = data_tree.to_dataset(inherit=False).assign_coords(
+            {
+                LocationKey: (
+                    LocationKey,
+                    np.arange(original_size, combined_time_indices.sizes[LocationKey]),
+                )
+            }
         )
 
         return data_tree
