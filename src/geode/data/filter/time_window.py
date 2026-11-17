@@ -5,7 +5,7 @@ import xarray as xr
 
 from geode.data.filter.base import AndFilter
 from geode.data.filter.factory import register_filter
-from geode.data.keys import IsSortedFlag, LocationKey, TimeKey
+from geode.data.keys import TimeIndexKey, SortedTimeKey, LocationKey, TimeKey
 
 StartTimeKey = "start_time"
 EndTimeKey = "end_time"
@@ -17,15 +17,25 @@ class TimeWindowFilter(AndFilter):
         super().__init__(arg)
 
     def apply(self, dt: xr.DataTree) -> xr.DataTree:
-        is_sorted = dt.attrs.get(IsSortedFlag, False)
+        start, end = self.find_bounds(
+            dt[SortedTimeKey], self.arg[StartTimeKey], self.arg[EndTimeKey]
+        )
 
-        if is_sorted:
-            return self._slice_window(dt, np.timedelta64(0, "s"))
+        print (f"Start: {start}, End: {end}")
+
+        # time_indices = dt[TimeIndexKey][start:end]
+
+        if True:
+            return self._slice_window(dt, SortedTimeKey)
 
         return self._apply_mask(dt)
 
-    def _slice_window(self, dt: xr.DataTree, border: np.timedelta64) -> xr.DataTree:
-
+    @staticmethod
+    def find_bounds(
+        times: xr.DataArray,
+        start_time: np.datetime64,
+        end_time: np.datetime64
+    ) -> tuple[int, int]:
         def _find_bound(times: xr.DataArray, target: np.datetime64) -> int:
             start = 0
             end = times.sizes[LocationKey]
@@ -41,8 +51,10 @@ class TimeWindowFilter(AndFilter):
 
             return start
 
-        start = _find_bound(dt[TimeKey], self.arg[StartTimeKey] - border)
-        end = _find_bound(dt[TimeKey], self.arg[EndTimeKey] + border)
+        return _find_bound(times, start_time), _find_bound(times, end_time)
+
+    def _slice_window(self, dt: xr.DataTree, sortedIdxKey: str) -> xr.DataTree:
+        start, end = self.find_bounds(dt[sortedIdxKey], self.arg[StartTimeKey], self.arg[EndTimeKey])
         return dt.map_over_datasets(
             lambda ds: ds.isel({LocationKey: slice(start, end)})
         )

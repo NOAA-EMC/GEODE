@@ -39,38 +39,6 @@ class IceChunkDataManager(DataManager):
             f"{data_type}_{sub_type}.icechunk" if sub_type else f"{data_type}.icechunk",
         )
 
-    def put(
-        self, data_type: str, data_tree: xr.DataTree, sub_type: str | None = None
-    ) -> None:
-        file_path = self.get_file_path(data_type, sub_type)
-        os.makedirs(os.path.dirname(file_path), exist_ok=True)
-
-        storage = ic.local_filesystem_storage(file_path)
-        repository_exists = ic.Repository.exists(storage)
-        repo = ic.Repository.open_or_create(storage)
-
-        if repository_exists:
-            with repo.transaction("main", message=f"Append to {data_type}") as store:
-                for node in data_tree.subtree:
-                    dataset = node.to_dataset(inherit=False)
-
-                    if LocationKey not in dataset.dims:
-                        continue
-
-                    group = node.path.lstrip("/") or None
-
-                    dataset.to_zarr(
-                        store,
-                        mode="a",
-                        zarr_format=3,
-                        group=group,
-                        append_dim=LocationKey,
-                        consolidated=False,
-                    )
-        else:
-            with repo.transaction("main", message=f"Create {data_type}") as store:
-                data_tree.to_zarr(store, mode="w", zarr_format=3, consolidated=False)
-
     def get(
         self,
         data_type: str,
@@ -140,3 +108,54 @@ class IceChunkDataManager(DataManager):
         datatree = apply(datatree, start_time, end_time, filters=filters)
 
         return datatree
+
+    def _put(
+        self, data_type: str, data_tree: xr.DataTree, sub_type: str | None = None
+    ) -> None:
+        file_path = self.get_file_path(data_type, sub_type)
+        os.makedirs(os.path.dirname(file_path), exist_ok=True)
+
+        storage = ic.local_filesystem_storage(file_path)
+        repository_exists = ic.Repository.exists(storage)
+        repo = ic.Repository.open_or_create(storage)
+
+        if repository_exists:
+            with repo.transaction("main", message=f"Append to {data_type}") as store:
+                for node in data_tree.subtree:
+                    dataset = node.to_dataset(inherit=False)
+
+                    if LocationKey not in dataset.dims:
+                        continue
+
+                    group = node.path.lstrip("/") or None
+
+                    dataset.to_zarr(
+                        store,
+                        mode="a",
+                        zarr_format=3,
+                        group=group,
+                        append_dim=LocationKey,
+                        consolidated=False,
+                    )
+        else:
+            with repo.transaction("main", message=f"Create {data_type}") as store:
+                data_tree.to_zarr(store, mode="w", zarr_format=3, consolidated=False)
+
+    def _replace_last_elements(
+        self,
+        data_type:str,
+        data_set: xr.Dataset,
+        group: str | None = None,
+        sub_type: str | None = None,
+    ) -> None:
+        file_path = self.get_file_path(data_type, sub_type)
+        storage = ic.local_filesystem_storage(file_path)
+        repo = ic.Repository.open(storage)
+
+        with repo.transaction("main", message=f"Replace last elements of {data_type}") as store:
+            data_set.to_zarr(
+                store,
+                mode="r+",
+                group=group.lstrip("/") or None,
+                region={LocationKey: slice(-data_set.sizes[LocationKey], None)},
+            )
