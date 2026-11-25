@@ -11,6 +11,8 @@ from geode.data.keys import (
     LocationKey,
     LongitudeKey,
     TimeKey,
+    TimeIndexKey,
+    SortedTimeKey,
 )
 
 
@@ -24,6 +26,8 @@ class VariableFilter(AndFilter):
         arg.add(LocationKey)
         arg.add(LatitudeKey)
         arg.add(LongitudeKey)
+        arg.add(TimeIndexKey)
+        arg.add(SortedTimeKey)
         arg = list(arg)
 
         super().__init__(arg)

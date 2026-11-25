@@ -7,6 +7,7 @@ from geode.data.filter.base import AndFilter
 from geode.data.filter.factory import register_filter
 from geode.data.keys import TimeIndexKey, SortedTimeKey, LocationKey, TimeKey
 
+
 StartTimeKey = "start_time"
 EndTimeKey = "end_time"
 
@@ -21,14 +22,8 @@ class TimeWindowFilter(AndFilter):
             dt[SortedTimeKey], self.arg[StartTimeKey], self.arg[EndTimeKey]
         )
 
-        print (f"Start: {start}, End: {end}")
-
-        # time_indices = dt[TimeIndexKey][start:end]
-
-        if True:
-            return self._slice_window(dt, SortedTimeKey)
-
-        return self._apply_mask(dt)
+        indices = np.sort(dt[TimeIndexKey].isel({LocationKey: slice(start, end)}).values)
+        return dt.isel({LocationKey: indices})
 
     @staticmethod
     def find_bounds(

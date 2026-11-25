@@ -30,10 +30,10 @@ class FilterBase:
 
 
 class AndFilter(FilterBase):
-    def apply(self, ds: xr.DataTree) -> xr.DataTree:
+    def apply(self, dt: xr.DataTree) -> xr.DataTree:
         raise NotImplementedError()
 
 
 class OrFilter(FilterBase):
-    def make_mask(self, ds: xr.DataTree) -> xr.DataArray:
+    def make_mask(self, dt: xr.DataTree) -> xr.DataArray:
         raise NotImplementedError()

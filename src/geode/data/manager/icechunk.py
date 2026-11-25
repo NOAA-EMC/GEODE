@@ -8,8 +8,8 @@ import xarray as xr
 
 from geode.configs.geode_config import geode_config
 from geode.data.filter.apply import apply
-from geode.data.keys import LocationKey
-from geode.data.manager.manager_base import DataManager
+from geode.data.keys import LocationKey, SortedTimeKey
+from geode.data.manager.manager_base import _IndexData, DataManager
 
 
 class IceChunkDataManager(DataManager):
@@ -145,7 +145,7 @@ class IceChunkDataManager(DataManager):
         self,
         data_type:str,
         data_set: xr.Dataset,
-        group: str | None = None,
+        group: str,
         sub_type: str | None = None,
     ) -> None:
         file_path = self.get_file_path(data_type, sub_type)
@@ -156,6 +156,33 @@ class IceChunkDataManager(DataManager):
             data_set.to_zarr(
                 store,
                 mode="r+",
-                group=group.lstrip("/") or None,
+                group=group,
                 region={LocationKey: slice(-data_set.sizes[LocationKey], None)},
             )
+
+    def _idx_data(
+        self,
+        data_type: str,
+        sub_type: str | None = None,
+        sorted_ref: str = SortedTimeKey,
+    ) -> _IndexData:
+        Index, Key = sorted_ref.split("/")
+
+        file_path = self.get_file_path(data_type, sub_type)
+        storage = ic.local_filesystem_storage(file_path)
+        repo = ic.Repository.open(storage)
+        session = repo.readonly_session("main")
+
+        # Inspect group metadata without loading array data.
+        dataset = xr.open_dataset(
+            session.store,
+            engine="zarr",
+            group=Index,
+            consolidated=False
+        )
+
+        return _IndexData(
+            min_time=dataset[Key].isel({LocationKey: 0}).values,
+            max_time=dataset[Key].isel({LocationKey: -1}).values,
+            max_index=dataset.sizes[LocationKey] - 1,
+        )

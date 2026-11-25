@@ -5,6 +5,7 @@ import xarray as xr
 
 from geode.data.filter.base import AndFilter, OrFilter
 from geode.data.filter.factory import make_filter
+from geode.data.index import update_index
 from geode.data.keys import LocationKey
 
 
@@ -41,7 +42,7 @@ def apply(
     # Temporal filters are ANDed. We update the datatree with each filter's mask
     # to save computation by applying each filter sequentially
     for filter in and_filters:
-        datatree = filter.apply(datatree)
+        datatree = update_index(filter.apply(datatree))
 
     # Spatial filters are applied with an OR operation
     if or_filters:
@@ -49,5 +50,6 @@ def apply(
         for filter in or_filters:
             mask |= filter.make_mask(datatree)
         datatree = datatree.map_over_datasets(lambda ds: ds.isel({LocationKey: mask}))
+        datatree = update_index(datatree)
 
     return datatree
