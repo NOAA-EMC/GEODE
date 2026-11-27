@@ -8,8 +8,8 @@ import xarray as xr
 
 from geode.configs.geode_config import geode_config
 from geode.data.filter.apply import apply
-from geode.data.keys import LocationKey, SortedTimeKey
-from geode.data.manager.manager_base import _IndexData, DataManager
+from geode.data.keys import LocationKey, TimeIndexKey
+from geode.data.manager.manager_base import DataManager, _IndexUpdate
 
 
 class IceChunkDataManager(DataManager):
@@ -110,7 +110,11 @@ class IceChunkDataManager(DataManager):
         return datatree
 
     def _put(
-        self, data_type: str, data_tree: xr.DataTree, sub_type: str | None = None
+        self,
+        data_type: str,
+        data_tree: xr.DataTree,
+        sub_type: str | None = None,
+        index_update: _IndexUpdate | None = None,
     ) -> None:
         file_path = self.get_file_path(data_type, sub_type)
         os.makedirs(os.path.dirname(file_path), exist_ok=True)
@@ -119,70 +123,63 @@ class IceChunkDataManager(DataManager):
         repository_exists = ic.Repository.exists(storage)
         repo = ic.Repository.open_or_create(storage)
 
-        if repository_exists:
-            with repo.transaction("main", message=f"Append to {data_type}") as store:
-                for node in data_tree.subtree:
-                    dataset = node.to_dataset(inherit=False)
+        if not repository_exists:
+            if index_update is not None:
+                raise ValueError(
+                    f"Cannot rewrite the stored index of {data_type}; "
+                    "the repository does not exist."
+                )
 
-                    if LocationKey not in dataset.dims:
-                        continue
-
-                    group = node.path.lstrip("/") or None
-
-                    dataset.to_zarr(
-                        store,
-                        mode="a",
-                        zarr_format=3,
-                        group=group,
-                        append_dim=LocationKey,
-                        consolidated=False,
-                    )
-        else:
             with repo.transaction("main", message=f"Create {data_type}") as store:
                 data_tree.to_zarr(store, mode="w", zarr_format=3, consolidated=False)
+            return
 
-    def _replace_last_elements(
-        self,
-        data_type:str,
-        data_set: xr.Dataset,
-        group: str,
-        sub_type: str | None = None,
-    ) -> None:
-        file_path = self.get_file_path(data_type, sub_type)
-        storage = ic.local_filesystem_storage(file_path)
-        repo = ic.Repository.open(storage)
+        # Rewrite the index tail and append in one commit so the stored index
+        # never points at records that were not written.
+        with repo.transaction("main", message=f"Append to {data_type}") as store:
+            if index_update is not None:
+                tail_end = index_update.start + index_update.dataset.sizes[LocationKey]
+                index_update.dataset.to_zarr(
+                    store,
+                    mode="r+",
+                    group=TimeIndexKey.split("/")[0],
+                    region={LocationKey: slice(index_update.start, tail_end)},
+                    consolidated=False,
+                )
 
-        with repo.transaction("main", message=f"Replace last elements of {data_type}") as store:
-            data_set.to_zarr(
-                store,
-                mode="r+",
-                group=group,
-                region={LocationKey: slice(-data_set.sizes[LocationKey], None)},
-            )
+            for node in data_tree.subtree:
+                dataset = node.to_dataset(inherit=False)
 
-    def _idx_data(
+                if LocationKey not in dataset.dims:
+                    continue
+
+                group = node.path.lstrip("/") or None
+
+                dataset.to_zarr(
+                    store,
+                    mode="a",
+                    zarr_format=3,
+                    group=group,
+                    append_dim=LocationKey,
+                    consolidated=False,
+                )
+
+    def _open_index(
         self,
         data_type: str,
         sub_type: str | None = None,
-        sorted_ref: str = SortedTimeKey,
-    ) -> _IndexData:
-        Index, Key = sorted_ref.split("/")
+    ) -> xr.Dataset | None:
+        storage = ic.local_filesystem_storage(self.get_file_path(data_type, sub_type))
+        if not ic.Repository.exists(storage):
+            return None
 
-        file_path = self.get_file_path(data_type, sub_type)
-        storage = ic.local_filesystem_storage(file_path)
-        repo = ic.Repository.open(storage)
-        session = repo.readonly_session("main")
+        session = ic.Repository.open(storage).readonly_session("main")
 
-        # Inspect group metadata without loading array data.
-        dataset = xr.open_dataset(
+        # Index values are never missing; keep integer pointers as integers.
+        return xr.open_dataset(
             session.store,
             engine="zarr",
-            group=Index,
-            consolidated=False
-        )
-
-        return _IndexData(
-            min_time=dataset[Key].isel({LocationKey: 0}).values,
-            max_time=dataset[Key].isel({LocationKey: -1}).values,
-            max_index=dataset.sizes[LocationKey] - 1,
+            group=TimeIndexKey.split("/")[0],
+            consolidated=False,
+            mask_and_scale=False,
         )

@@ -46,7 +46,14 @@ class TimeWindowFilter(AndFilter):
 
             return start
 
-        return _find_bound(times, start_time), _find_bound(times, end_time)
+        bounds: tuple[int, int]
+        if start_time == end_time:
+            bound = _find_bound(times, start_time)
+            bounds = bound, bound
+        else:
+            bounds = _find_bound(times, start_time), _find_bound(times, end_time)
+
+        return bounds
 
     def _slice_window(self, dt: xr.DataTree, sortedIdxKey: str) -> xr.DataTree:
         start, end = self.find_bounds(dt[sortedIdxKey], self.arg[StartTimeKey], self.arg[EndTimeKey])
