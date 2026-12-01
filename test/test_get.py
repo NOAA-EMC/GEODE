@@ -20,6 +20,7 @@ def test_get(use_data_lake):
     assert np.all(times >= np.datetime64("2021-07-31T22:44:00")) and np.all(
         times < np.datetime64("2021-07-31T22:44:42")
     )
+    assert "Index" not in result.children
 
 
 def test_get_time_bounds(use_data_lake):
