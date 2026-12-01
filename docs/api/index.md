@@ -1,15 +1,25 @@
 # API Reference Overview
 
-This section documents the GEODE Python package, organized by module and responsibility.
+These pages are generated from the docstrings and source of the `geode`
+package in `src/geode`. For task-oriented explanations, start with the
+[User Guide](../accessing-data.md).
 
 ## Modules
 
-- [Core API](core.md): entry points and public retrieval functions
-- [Configuration](configuration.md): config schema and data lake definitions
-- [Data Access](data.md): storage backends and managers
-- [Ingest & Listeners](ingest.md): WIS2 ingestion and processing utilities
-- [Models](models.md): model and shared base types
+- [Core API](core.md): `geode.get()`, the public retrieval function
+- [Configuration](configuration.md): configuration field types and the `geode.yaml` and `ncep_dump.yaml` schemas
+- [Data Access](data.md): storage backends (data managers)
+- [Filters](filters.md): retrieval filters and how they are applied
+- [Ingest & Listeners](ingest.md): consumers, ingestors, and the ingestor registry
+- [Models](models.md): shared SQLAlchemy base
 
-## Package entry point
+## Public interface
 
-The main package is exposed under `geode`, and the public import path is defined in the source tree under `src/geode`.
+The supported user-facing interface is:
+
+- `geode.get()` (also `geode.client.get()`)
+- the filter dictionaries accepted by `geode.get()`, documented in [Filters](../filters.md)
+- the `geode` command, documented in [Command Line](../command-line.md)
+- `geode.yaml` and `ncep_dump.yaml`, documented in [Configuration](../configuration.md)
+
+Other modules are internal and may change between versions.
