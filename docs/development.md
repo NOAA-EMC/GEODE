@@ -48,8 +48,8 @@ Every pull request runs these checks. Run them locally before pushing.
 | Tests | `python -m pytest test/ -v -s -W error::pytest.PytestUnhandledThreadExceptionWarning` | yes |
 | Package build | `python -m build && twine check dist/*` | yes |
 | Type check | `mypy src/geode test` | no (reported as a warning) |
-| Security scan | `bandit -r . -ll -x test` | yes |
-| Dependency audit | `pip-audit` | yes |
+| Security scan | `bandit -r . -ll -x test` | no (`continue-on-error`) |
+| Dependency audit | `pip-audit` | no (`continue-on-error`) |
 
 To fix formatting automatically, run `ruff format src/geode test`.
 

@@ -29,9 +29,11 @@ consumer ──(file path)──> ingestor ──(DataTree)──> data manager 
 
 ### Rules the lake enforces
 
-- **Same schema on append.** An append must have exactly the groups and
-  variables already stored. A mismatch raises `AppendSchemaError` naming the
-  missing and extra variables, and nothing is written.
+- **Variable checks on append.** Each incoming group with a `Location`
+  dimension must already exist and contain the same variable names as stored,
+  or `AppendSchemaError` is raised before writing. Entirely omitted stored
+  groups are not checked; callers must include all observation groups to
+  keep their `Location` dimensions aligned.
 - **Complete dimensions.** A data tree whose variables have unnamed (`dim_N`)
   dimensions is skipped with
   `[SKIP] Skipping category '<name>' - missing dimension data.`

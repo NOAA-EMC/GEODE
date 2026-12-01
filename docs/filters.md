@@ -155,9 +155,12 @@ Rules:
 
 - Both values must be positive, and `period` must be greater than or equal to
   `window`.
-- Windows start at the **earliest observation time** in the time window, not
-  at `start_time`. Windows are `[t, t + window]` for
+- Windows start at the **first observation in stored order** after time-window
+  selection, not at `start_time`. Windows are `[t, t + window]` for
   `t = first, first + period, first + 2·period, …`, including both ends.
+  This filter assumes timestamps are sorted: it generates window starts only
+  up to the last stored timestamp, so unsorted input can omit observations
+  or return no data.
 
 ```python
 # Observations within 30 minutes after each 6-hour step,
@@ -230,10 +233,10 @@ How each variable is combined:
 | Variable | Result |
 |----------|--------|
 | Floating-point values | `mean` or `median` of the members, ignoring `NaN`. `NaN` if every member is `NaN`. |
-| `MetaData/longitude` | Circular mean or median, so cells across the antimeridian average correctly. Returned in the same convention as the input (−180–180 or 0–360). |
-| `MetaData/dateTime` | Mean or median time. |
+| `MetaData/longitude` as a data variable | Circular mean or median, so cells across the antimeridian average correctly. Returned in the same convention as the input (−180–180 or 0–360). |
+| `MetaData/dateTime` as a data variable | Mean or median time. |
 | Integer, string, and other non-float values | Value of the first member. |
-| Coordinates along `Location` | Value of the first member. |
+| Coordinates along `Location`, including `dateTime`, `latitude`, and `longitude` in NCEP observation-builder output | Value of the first member, rather than a mean or median. |
 | Variables without a `Location` dimension | Unchanged. |
 | Any variable with `aggregation: "first"` | Value of the first member. |
 

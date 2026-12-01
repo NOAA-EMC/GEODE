@@ -89,8 +89,9 @@ directory:
 - `$XDG_CONFIG_HOME/geode/geode.yaml` if `XDG_CONFIG_HOME` is set
 - otherwise `~/.config/geode/geode.yaml`
 
-The first time you import GEODE or run `geode`, GEODE creates the directory,
-copies in the template from `configs/geode.yaml`, prints
+Run `geode admin --list-data-types` to load the configuration. On a fresh
+installation, this creates the directory, copies in the template from
+`configs/geode.yaml`, and prints
 
 ```text
 Fresh geode.yaml copied to /home/<user>/.config/geode/geode.yaml. Customize it!
