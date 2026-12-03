@@ -51,9 +51,41 @@ def _ref_to_nanoseconds(reference_time: str | pd.Timestamp | np.datetime64) -> i
     return int(ts.value)
 
 
+def _normalize_keys(keys: str | list[str] | tuple[str, ...] | None) -> list[str]:
+    if keys is None:
+        return []
+    if isinstance(keys, str):
+        return [keys]
+    return list(keys)
+
+
+def _group_positions(
+    datatree: xr.DataTree,
+    valid_indices: np.ndarray,
+    keys: list[str],
+) -> list[np.ndarray]:
+    """Return lists of positions into valid_indices grouped by the given DataTree keys."""
+    if not keys:
+        return [np.arange(len(valid_indices), dtype=np.int64)]
+
+    cols = {
+        k: np.asarray(datatree[k].variable.values)[valid_indices]
+        for k in keys
+    }
+    df = pd.DataFrame(cols)
+    return [
+        np.asarray(pos, dtype=np.int64)
+        for pos in df.groupby(keys, sort=False, dropna=False).indices.values()
+    ]
+
+
 @register_filter("temporal_thinning")
 class TemporalThinningFilter(AndFilter):
-    """Subsamples observations along the Location dimension by time interval or spacing."""
+    """Subsamples observations along the Location dimension by time interval or spacing.
+
+    Supports optional `group_by` (e.g., station ID) for independent per-group thinning
+    and `profile_key` (e.g., sounding/record ID) to keep or drop entire vertical profiles.
+    """
 
     def __init__(self, arg: dict[str, Any]):
         super().__init__(arg)
@@ -72,6 +104,9 @@ class TemporalThinningFilter(AndFilter):
             result.attrs[IsSortedFlag] = was_sorted
             return result
 
+        if self.arg.get("interval") is None and self.arg.get("min_spacing") is None:
+            return datatree
+
         sub_times_ns = times[valid_indices].view(np.int64)
         units = self.arg.get("units", "s")
         strategy = self.arg.get("strategy", "center")
@@ -80,32 +115,72 @@ class TemporalThinningFilter(AndFilter):
         ref_ns = _ref_to_nanoseconds(
             self.arg.get("reference_time", "1970-01-01T00:00:00")
         )
+        group_keys = _normalize_keys(self.arg.get("group_by"))
+        profile_keys = _normalize_keys(self.arg.get("profile_key"))
+        profile_time = self.arg.get("profile_time", "min")
 
-        # 1. Fixed-interval bin thinning (e.g., one observation per hour centered on :00)
-        if self.arg.get("interval") is not None:
-            interval_ns = _to_nanoseconds(self.arg["interval"], units=units)
-            selected = self._thin_indices_interval(
-                sub_times_ns=sub_times_ns,
-                valid_indices=valid_indices,
-                interval_ns=interval_ns,
-                ref_ns=ref_ns,
-                align=align,
-                strategy=strategy,
-                seed=seed,
-            )
-        # 2. Minimum-separation thinning (guarantees |t_i - t_j| >= min_spacing)
-        elif self.arg.get("min_spacing") is not None:
-            spacing_ns = _to_nanoseconds(self.arg["min_spacing"], units=units)
-            selected = self._thin_indices_spacing(
-                sub_times_ns=sub_times_ns,
-                valid_indices=valid_indices,
-                spacing_ns=spacing_ns,
-                ref_ns=ref_ns,
-                strategy=strategy,
-                seed=seed,
-            )
-        else:
-            return datatree
+        use_interval = self.arg.get("interval") is not None
+        step_ns = _to_nanoseconds(
+            self.arg["interval"] if use_interval else self.arg["min_spacing"],
+            units=units,
+        )
+
+        selected_chunks: list[np.ndarray] = []
+        groups = _group_positions(datatree, valid_indices, group_keys)
+
+        for group_idx, pos in enumerate(groups):
+            group_valid_indices = valid_indices[pos]
+            group_times_ns = sub_times_ns[pos]
+            group_seed = seed + group_idx
+
+            if profile_keys:
+                # Thin whole soundings: collapse each profile to 1 representative timestamp,
+                # thin those timestamps, then expand back to all vertical levels.
+                profile_positions = _group_positions(
+                    datatree, group_valid_indices, profile_keys
+                )
+                rep_times = np.empty(len(profile_positions), dtype=np.int64)
+                for p_idx, p_pos in enumerate(profile_positions):
+                    p_times = group_times_ns[p_pos]
+                    if profile_time == "min":
+                        rep_times[p_idx] = int(np.min(p_times))
+                    elif profile_time == "max":
+                        rep_times[p_idx] = int(np.max(p_times))
+                    else:  # "median"
+                        rep_times[p_idx] = int(np.median(p_times))
+
+                profile_ids = np.arange(len(profile_positions), dtype=np.int64)
+                kept_profiles = self._thin_single_series(
+                    sub_times_ns=rep_times,
+                    valid_indices=profile_ids,
+                    use_interval=use_interval,
+                    step_ns=step_ns,
+                    ref_ns=ref_ns,
+                    align=align,
+                    strategy=strategy,
+                    seed=group_seed,
+                )
+                for p_idx in kept_profiles:
+                    selected_chunks.append(group_valid_indices[profile_positions[p_idx]])
+            else:
+                # Thin individual observations within this group (e.g., high-res ascent)
+                kept = self._thin_single_series(
+                    sub_times_ns=group_times_ns,
+                    valid_indices=group_valid_indices,
+                    use_interval=use_interval,
+                    step_ns=step_ns,
+                    ref_ns=ref_ns,
+                    align=align,
+                    strategy=strategy,
+                    seed=group_seed,
+                )
+                selected_chunks.append(kept)
+
+        selected = (
+            np.sort(np.concatenate(selected_chunks))
+            if selected_chunks
+            else np.empty(0, dtype=np.int64)
+        )
 
         result = datatree.map_over_datasets(
             lambda ds: (
@@ -114,6 +189,37 @@ class TemporalThinningFilter(AndFilter):
         )
         result.attrs[IsSortedFlag] = was_sorted
         return result
+
+    @classmethod
+    def _thin_single_series(
+        cls,
+        sub_times_ns: np.ndarray,
+        valid_indices: np.ndarray,
+        use_interval: bool,
+        step_ns: int,
+        ref_ns: int,
+        align: str,
+        strategy: str,
+        seed: int,
+    ) -> np.ndarray:
+        if use_interval:
+            return cls._thin_indices_interval(
+                sub_times_ns=sub_times_ns,
+                valid_indices=valid_indices,
+                interval_ns=step_ns,
+                ref_ns=ref_ns,
+                align=align,
+                strategy=strategy,
+                seed=seed,
+            )
+        return cls._thin_indices_spacing(
+            sub_times_ns=sub_times_ns,
+            valid_indices=valid_indices,
+            spacing_ns=step_ns,
+            ref_ns=ref_ns,
+            strategy=strategy,
+            seed=seed,
+        )
 
     @staticmethod
     def _thin_indices_interval(
@@ -125,7 +231,6 @@ class TemporalThinningFilter(AndFilter):
         strategy: str,
         seed: int,
     ) -> np.ndarray:
-        # align="center" places bin boundaries at ref + (k - 0.5)*dt so centers sit at ref + k*dt
         offset_ns = ref_ns - (interval_ns // 2) if align == "center" else ref_ns
         bin_ids = (sub_times_ns - offset_ns) // interval_ns
 
@@ -225,3 +330,9 @@ class TemporalThinningFilter(AndFilter):
             cls._validation_error(f"Invalid strategy: {arg['strategy']}")
         if "align" in arg and arg["align"] not in ("center", "start"):
             cls._validation_error(f"Invalid align mode: {arg['align']}")
+        if "profile_time" in arg and arg["profile_time"] not in (
+            "min",
+            "max",
+            "median",
+        ):
+            cls._validation_error(f"Invalid profile_time: {arg['profile_time']}")
