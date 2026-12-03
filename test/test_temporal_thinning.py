@@ -24,9 +24,7 @@ def _make_datatree(
             "latitude": (LocationKey, np.linspace(-30.0, 30.0, n)),
         }
     )
-    obs_ds = xr.Dataset(
-        {"temperature": (LocationKey, np.arange(n, dtype=np.float64))}
-    )
+    obs_ds = xr.Dataset({"temperature": (LocationKey, np.arange(n, dtype=np.float64))})
     static_ds = xr.Dataset({"version": xr.DataArray(1)})
 
     dt = xr.DataTree.from_dict(
@@ -194,7 +192,9 @@ def test_temporal_thinning_min_spacing_center_enforces_gap_across_boundaries() -
     )
     dt = _make_datatree(times)
 
-    filt = TemporalThinningFilter({"min_spacing": 1, "units": "h", "strategy": "center"})
+    filt = TemporalThinningFilter(
+        {"min_spacing": 1, "units": "h", "strategy": "center"}
+    )
     out_dt = filt.apply(dt)
 
     expected = np.array(
@@ -233,9 +233,9 @@ def test_temporal_thinning_min_spacing_first_and_last_preserve_input_order() -> 
     )
     assert out_first.attrs[IsSortedFlag] is False
 
-    out_last = TemporalThinningFilter(
-        {"min_spacing": "1h", "strategy": "last"}
-    ).apply(dt)
+    out_last = TemporalThinningFilter({"min_spacing": "1h", "strategy": "last"}).apply(
+        dt
+    )
     np.testing.assert_array_equal(
         out_last[TimeKey].variable.values,
         np.array(
@@ -267,7 +267,9 @@ def test_temporal_thinning_all_nat_and_custom_time_key() -> None:
     ).apply(dt_custom)
     np.testing.assert_array_equal(
         out_custom[custom_key].variable.values,
-        np.array(["2026-01-01T00:00:00", "2026-01-01T01:00:00"], dtype="datetime64[us]"),
+        np.array(
+            ["2026-01-01T00:00:00", "2026-01-01T01:00:00"], dtype="datetime64[us]"
+        ),
     )
 
 
