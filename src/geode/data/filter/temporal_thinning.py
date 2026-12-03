@@ -317,7 +317,7 @@ class TemporalThinningFilter(AndFilter):
                 _to_nanoseconds(arg["min_spacing"], units=units)
             if "reference_time" in arg:
                 _ref_to_nanoseconds(arg["reference_time"])
-        except ValueError as exc:
+        except (TypeError, ValueError) as exc:
             cls._validation_error(str(exc))
 
         if "strategy" in arg and arg["strategy"] not in (
