@@ -14,12 +14,12 @@ from geode.data.keys import IsSortedFlag, LocationKey, TimeKey
 
 
 def _to_nanoseconds(
-    value: int | float | str | datetime.timedelta | np.timedelta64 | pd.Timedelta,
+    value: float | str | datetime.timedelta | np.timedelta64 | pd.Timedelta,
     units: str = "s",
 ) -> int:
     """Convert a duration specification into strictly positive integer nanoseconds."""
     if isinstance(value, (bool, np.bool_)):
-        raise ValueError(f"Invalid time duration: {value!r}")
+        raise TypeError(f"Invalid time duration: {value!r}")
 
     if isinstance(value, (datetime.timedelta, np.timedelta64, pd.Timedelta)):
         td = pd.to_timedelta(value)
@@ -42,7 +42,7 @@ def _to_nanoseconds(
 def _ref_to_nanoseconds(reference_time: str | pd.Timestamp | np.datetime64) -> int:
     """Convert an anchor timestamp into epoch nanoseconds."""
     if isinstance(reference_time, (bool, np.bool_, int, float, np.number)):
-        raise ValueError(f"Invalid reference_time: {reference_time!r}")
+        raise TypeError(f"Invalid reference_time: {reference_time!r}")
     ts = pd.Timestamp(reference_time)
     if pd.isna(ts):
         raise ValueError(f"Invalid reference_time: {reference_time!r}")
@@ -68,10 +68,7 @@ def _group_positions(
     if not keys:
         return [np.arange(len(valid_indices), dtype=np.int64)]
 
-    cols = {
-        k: np.asarray(datatree[k].variable.values)[valid_indices]
-        for k in keys
-    }
+    cols = {k: np.asarray(datatree[k].variable.values)[valid_indices] for k in keys}
     df = pd.DataFrame(cols)
     return [
         np.asarray(pos, dtype=np.int64)
@@ -161,7 +158,9 @@ class TemporalThinningFilter(AndFilter):
                     seed=group_seed,
                 )
                 for p_idx in kept_profiles:
-                    selected_chunks.append(group_valid_indices[profile_positions[p_idx]])
+                    selected_chunks.append(
+                        group_valid_indices[profile_positions[p_idx]]
+                    )
             else:
                 # Thin individual observations within this group (e.g., high-res ascent)
                 kept = self._thin_single_series(
