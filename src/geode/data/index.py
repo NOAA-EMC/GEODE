@@ -1,7 +1,6 @@
 import numpy as np
 import xarray as xr
 
-from geode.configs.geode_config import geode_config
 from geode.data.keys import LocationKey, SortedTimeKey, TimeIndexKey, TimeKey
 
 

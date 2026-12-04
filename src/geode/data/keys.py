@@ -4,10 +4,8 @@ LocationKey = "Location"
 LatitudeKey = "MetaData/latitude"
 LongitudeKey = "MetaData/longitude"
 TimeKey = "MetaData/dateTime"
-ReceiveTimeKey = "MetaData/receivedDatetime"
+ReceiptTimeKey = "MetaData/receiptTime"
 
 # Index keys for time and receive time
 TimeIndexKey = "Index/dateTimeIndex"
 SortedTimeKey = "Index/sortedDateTime"
-ReceiveTimeIndexKey = "Index/receivedDatetimeIndex"
-SortedReceiveTimeKey = "Index/sortedReceiveDatetime"

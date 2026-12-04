@@ -8,7 +8,13 @@ import xarray as xr
 from geode.configs.geode_config import geode_config
 from geode.data.filter.time_window import TimeWindowFilter
 from geode.data.index import update_index
-from geode.data.keys import LocationKey, SortedTimeKey, TimeIndexKey
+from geode.data.keys import (
+    LocationKey,
+    ReceiptTimeKey,
+    SortedTimeKey,
+    TimeIndexKey,
+    TimeKey,
+)
 
 
 @dataclass
@@ -38,6 +44,7 @@ class DataManager:
         data_tree: xr.DataTree,
         sub_type: str | None = None,
     ) -> None:
+        self._ensure_received_time(data_tree)
         data_tree, index_update = self._refresh_indices(data_type, data_tree, sub_type)
         self._put(data_type, data_tree, sub_type, index_update=index_update)
 
@@ -66,6 +73,21 @@ class DataManager:
     ) -> xr.Dataset | None:
         """Lazily open the stored ``/Index`` group, or return None if no data exists."""
         raise NotImplementedError("This method should be implemented by subclasses.")
+
+    def _ensure_received_time(
+        self,
+        data_tree: xr.DataTree,
+    ) -> None:
+        """Add MetaData/receivedDatetime (set to the current UTC time) if the ingest didn't supply one."""
+        group, name = ReceiptTimeKey.rsplit("/", 1)
+        if group in data_tree.children and name in data_tree[group]:
+            return
+        dtype = data_tree[TimeKey].dtype
+        now = np.datetime64("now").astype(dtype)
+        data_tree[ReceiptTimeKey] = xr.DataArray(
+            np.full(data_tree.sizes[LocationKey], now, dtype=dtype),
+            dims=[LocationKey],
+        )
 
     def _refresh_indices(
         self,

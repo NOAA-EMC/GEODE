@@ -1,7 +1,7 @@
 # From the NOAA OMD Ocelot project
 import os
 from copy import deepcopy
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from typing import Any
 
 _MISSING = object()
@@ -215,9 +215,7 @@ class DatetimeField(ConfigField):
         elif isinstance(value, datetime):
             self.value = value
         elif isinstance(value, date):
-            self.value = datetime(
-                value.year, value.month, value.day, tzinfo=timezone.utc
-            )
+            self.value = datetime(value.year, value.month, value.day, tzinfo=UTC)
         else:
             raise TypeError(
                 f"Expected value of type str or datetime but got {type(value)}"

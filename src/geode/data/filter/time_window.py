@@ -5,7 +5,7 @@ import xarray as xr
 
 from geode.data.filter.base import AndFilter
 from geode.data.filter.factory import register_filter
-from geode.data.keys import LocationKey, SortedTimeKey, TimeIndexKey, TimeKey
+from geode.data.keys import LocationKey, SortedTimeKey, TimeIndexKey
 
 StartTimeKey = "start_time"
 EndTimeKey = "end_time"
@@ -35,15 +35,12 @@ class TimeWindowFilter(AndFilter):
         )
         time_order = window_index[TimeIndex].values
 
-        # new_time_index maps each time-ordered entry to its record's position
-        # in the result, so /Index is rebuilt without re-sorting result times.
         if np.any(time_order[1:] < time_order[:-1]):
             order = np.argsort(time_order)
             positions = time_order[order]
             new_time_index = np.empty_like(time_order)
             new_time_index[order] = np.arange(time_order.size)
         else:
-            # Sorted ingests store records in time order; no sort is needed.
             positions = time_order
             new_time_index = np.arange(time_order.size, dtype=time_order.dtype)
 
@@ -71,6 +68,8 @@ class TimeWindowFilter(AndFilter):
     def find_bounds(
         times: xr.DataArray, start_time: np.datetime64, end_time: np.datetime64
     ) -> tuple[int, int]:
+        # Lower-bound binary search: returns the first position whose time is
+        # >= target, i.e. the left edge of any run of equal times.
         def _find_bound(times: xr.DataArray, target: np.datetime64) -> int:
             start = 0
             end = times.sizes[LocationKey]
@@ -94,25 +93,6 @@ class TimeWindowFilter(AndFilter):
             bounds = _find_bound(times, start_time), _find_bound(times, end_time)
 
         return bounds
-
-    def _slice_window(self, dt: xr.DataTree, sortedIdxKey: str) -> xr.DataTree:
-        start, end = self.find_bounds(
-            dt[sortedIdxKey], self.arg[StartTimeKey], self.arg[EndTimeKey]
-        )
-        return dt.map_over_datasets(
-            lambda ds: ds.isel({LocationKey: slice(start, end)})
-        )
-
-    def _apply_mask(self, dt: xr.DataTree) -> xr.DataTree:
-        mask = (
-            (dt[TimeKey] >= self.arg[StartTimeKey])
-            & (dt[TimeKey] < self.arg[EndTimeKey])
-        ).values
-
-        if not np.all(mask):
-            return dt.map_over_datasets(lambda ds: ds.isel({LocationKey: mask}))
-
-        return dt
 
     @classmethod
     def _validate(cls, arg: dict[str, Any]) -> None:

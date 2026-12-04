@@ -58,7 +58,7 @@ def apply(
         for filter in or_filters:
             mask |= filter.make_mask(datatree)
         datatree = _drop_index(datatree)
-        datatree = datatree.map_over_datasets(lambda ds: ds.isel({LocationKey: mask}))
+        datatree = datatree.isel({LocationKey: mask})
 
     # /Index is an internal lookup structure and is never returned to callers.
     return _drop_index(datatree)
