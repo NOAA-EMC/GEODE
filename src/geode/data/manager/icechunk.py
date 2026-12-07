@@ -230,7 +230,7 @@ class IceChunkDataManager(DataManager):
         storage = ic.local_filesystem_storage(file_path)
         repo = ic.Repository.open_or_create(storage)
 
-        if _has_data(repo):
+        if not _has_data(repo):
             if index_update is not None:
                 raise ValueError(
                     f"Cannot rewrite the stored index of {data_type}; "
@@ -248,7 +248,6 @@ class IceChunkDataManager(DataManager):
                 _fail_on_unfaithful_times(),
                 repo.transaction("main", message=f"Create {data_type}") as store,
             ):
-                _check_append_schema(store, data_tree, data_type)
                 data_tree.to_zarr(
                     store,
                     mode="w",
@@ -264,6 +263,7 @@ class IceChunkDataManager(DataManager):
             _fail_on_unfaithful_times(),
             repo.transaction("main", message=f"Append to {data_type}") as store,
         ):
+            _check_append_schema(store, data_tree, data_type)
             if index_update is not None:
                 tail_end = index_update.start + index_update.dataset.sizes[LocationKey]
                 index_update.dataset.pipe(_cast_times_to_ms).to_zarr(
@@ -300,7 +300,11 @@ class IceChunkDataManager(DataManager):
         if not ic.Repository.exists(storage):
             return None
 
-        session = ic.Repository.open(storage).readonly_session("main")
+        repo = ic.Repository.open(storage)
+        if not _has_data(repo):
+            return None
+
+        session = repo.readonly_session("main")
 
         # Index values are never missing; keep integer pointers as integers.
         return xr.open_dataset(
