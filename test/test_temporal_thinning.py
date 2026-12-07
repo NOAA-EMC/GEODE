@@ -14,16 +14,20 @@ def _make_datatree(
     *,
     is_sorted: bool = True,
     time_key: str = TimeKey,
+    extra_meta: dict[str, np.ndarray] | None = None,
 ) -> xr.DataTree:
     """Build a minimal GEODE DataTree with MetaData, ObsValue, and a static group."""
     n = len(times)
     time_group, time_name = time_key.split("/", 1)
-    meta_ds = xr.Dataset(
-        {
-            time_name: (LocationKey, times),
-            "latitude": (LocationKey, np.linspace(-30.0, 30.0, n)),
-        }
-    )
+    meta_vars: dict[str, tuple[str, np.ndarray]] = {
+        time_name: (LocationKey, times),
+        "latitude": (LocationKey, np.linspace(-30.0, 30.0, n)),
+    }
+    if extra_meta:
+        for k, v in extra_meta.items():
+            meta_vars[k] = (LocationKey, v)
+
+    meta_ds = xr.Dataset(meta_vars)
     obs_ds = xr.Dataset({"temperature": (LocationKey, np.arange(n, dtype=np.float64))})
     static_ds = xr.Dataset({"version": xr.DataArray(1)})
 
@@ -249,6 +253,130 @@ def test_temporal_thinning_min_spacing_first_and_last_preserve_input_order() -> 
     )
 
 
+def test_temporal_thinning_min_spacing_random_enforces_spacing() -> None:
+    """min_spacing with strategy='random' is deterministic and respects spacing."""
+    times = np.arange(
+        np.datetime64("2026-01-01T00:00:00", "us"),
+        np.datetime64("2026-01-01T06:00:00", "us"),
+        np.timedelta64(10, "m"),
+    )
+    dt = _make_datatree(times)
+
+    out_a = (
+        TemporalThinningFilter({"min_spacing": "1h", "strategy": "random", "seed": 123})
+        .apply(dt)[TimeKey]
+        .variable.values
+    )
+    out_b = (
+        TemporalThinningFilter({"min_spacing": "1h", "strategy": "random", "seed": 123})
+        .apply(dt)[TimeKey]
+        .variable.values
+    )
+
+    np.testing.assert_array_equal(out_a, out_b)
+    diffs = np.diff(np.sort(out_a))
+    assert np.all(diffs >= np.timedelta64(1, "h"))
+
+
+def test_temporal_thinning_group_by_thins_each_station_independently() -> None:
+    """Each station is thinned independently rather than globally."""
+    times = np.array(
+        [
+            "2026-01-01T00:00:00",  # Station A - kept
+            "2026-01-01T00:05:00",  # Station B - kept (different group)
+            "2026-01-01T00:10:00",  # Station A - dropped (< 1h from A's 00:00)
+            "2026-01-01T01:05:00",  # Station B - kept (>= 1h from B's 00:05)
+        ],
+        dtype="datetime64[us]",
+    )
+    stations = np.array(["STA_A", "STA_B", "STA_A", "STA_B"])
+    dt = _make_datatree(times, extra_meta={"stationIdentification": stations})
+
+    filt = TemporalThinningFilter(
+        {
+            "min_spacing": "1h",
+            "strategy": "first",
+            "group_by": "MetaData/stationIdentification",
+        }
+    )
+    out_dt = filt.apply(dt)
+
+    expected_times = np.array(
+        [
+            "2026-01-01T00:00:00",
+            "2026-01-01T00:05:00",
+            "2026-01-01T01:05:00",
+        ],
+        dtype="datetime64[us]",
+    )
+    np.testing.assert_array_equal(out_dt[TimeKey].variable.values, expected_times)
+    np.testing.assert_array_equal(
+        out_dt["MetaData/stationIdentification"].variable.values,
+        np.array(["STA_A", "STA_B", "STA_B"]),
+    )
+
+
+def test_temporal_thinning_profile_key_retains_nat_levels() -> None:
+    """Selected profiles keep all vertical levels, including NaT timestamps."""
+    times = np.array(
+        [
+            "2026-01-01T00:00:00",  # profile 1, level 0
+            "NaT",  # profile 1, level 1 (must be retained)
+            "2026-01-01T00:10:00",  # profile 2, level 0 (dropped by 1h spacing)
+            "2026-01-01T00:10:00",  # profile 2, level 1
+            "NaT",  # profile 3, all-NaT (dropped)
+        ],
+        dtype="datetime64[us]",
+    )
+    profiles = np.array([1, 1, 2, 2, 3])
+    dt = _make_datatree(times, extra_meta={"profileId": profiles})
+
+    filt = TemporalThinningFilter(
+        {
+            "min_spacing": "1h",
+            "strategy": "first",
+            "profile_key": "MetaData/profileId",
+        }
+    )
+    out_dt = filt.apply(dt)
+
+    np.testing.assert_array_equal(
+        out_dt["MetaData/profileId"].variable.values, np.array([1, 1])
+    )
+    np.testing.assert_array_equal(
+        out_dt["ObsValue"]["temperature"].values, np.array([0.0, 1.0])
+    )
+
+
+def test_temporal_thinning_profile_median_preserves_nanosecond_precision() -> None:
+    """Integer median avoids float64 rounding loss for closely spaced profiles."""
+    times = np.array(
+        [
+            "2026-01-01T00:00:00.000005000",  # profile 1
+            "2026-01-01T00:00:00.000005000",  # profile 1
+            "2026-01-01T00:00:00.000006000",  # profile 2 (exactly 1us later)
+            "2026-01-01T00:00:00.000006000",  # profile 2
+        ],
+        dtype="datetime64[ns]",
+    )
+    profiles = np.array([1, 1, 2, 2])
+    dt = _make_datatree(times, extra_meta={"profileId": profiles})
+
+    filt = TemporalThinningFilter(
+        {
+            "min_spacing": "1us",
+            "strategy": "first",
+            "profile_key": "MetaData/profileId",
+            "profile_time": "median",
+        }
+    )
+    out_dt = filt.apply(dt)
+
+    np.testing.assert_array_equal(
+        out_dt["MetaData/profileId"].variable.values, np.array([1, 1, 2, 2])
+    )
+
+
 def test_temporal_thinning_all_nat_and_custom_time_key() -> None:
     nat_times = np.array(["NaT", "NaT"], dtype="datetime64[us]")
     dt_nat = _make_datatree(nat_times, is_sorted=True)
@@ -288,6 +416,7 @@ def test_temporal_thinning_all_nat_and_custom_time_key() -> None:
         {"interval": "1h", "reference_time": True},
         {"interval": "1h", "strategy": "median"},
         {"interval": "1h", "align": "end"},
+        {"interval": "1h", "profile_time": "mean"},
     ],
 )
 def test_temporal_thinning_validation_errors(bad_cfg: dict) -> None:

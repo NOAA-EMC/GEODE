@@ -1,7 +1,6 @@
 """Temporal thinning filter for GEODE observation DataTrees."""
 
 import datetime
-from bisect import bisect_left, insort
 from typing import Any
 
 import numpy as np
@@ -59,16 +58,28 @@ def _normalize_keys(keys: str | list[str] | tuple[str, ...] | None) -> list[str]
     return list(keys)
 
 
+def _int_median(values: np.ndarray) -> int:
+    """Compute exact integer median without float64 precision loss."""
+    sorted_vals = np.sort(values)
+    n = len(sorted_vals)
+    mid = n // 2
+    if n % 2 == 1:
+        return int(sorted_vals[mid])
+    a = int(sorted_vals[mid - 1])
+    b = int(sorted_vals[mid])
+    return a + (b - a) // 2
+
+
 def _group_positions(
     datatree: xr.DataTree,
-    valid_indices: np.ndarray,
+    indices: np.ndarray,
     keys: list[str],
 ) -> list[np.ndarray]:
-    """Return lists of positions into valid_indices grouped by the given DataTree keys."""
+    """Return lists of positions into indices grouped by the given DataTree keys."""
     if not keys:
-        return [np.arange(len(valid_indices), dtype=np.int64)]
+        return [np.arange(len(indices), dtype=np.int64)]
 
-    cols = {k: np.asarray(datatree[k].variable.values)[valid_indices] for k in keys}
+    cols = {k: np.asarray(datatree[k].variable.values)[indices] for k in keys}
     df = pd.DataFrame(cols)
     return [
         np.asarray(pos, dtype=np.int64)
@@ -104,7 +115,6 @@ class TemporalThinningFilter(AndFilter):
         if self.arg.get("interval") is None and self.arg.get("min_spacing") is None:
             return datatree
 
-        sub_times_ns = times[valid_indices].view(np.int64)
         units = self.arg.get("units", "s")
         strategy = self.arg.get("strategy", "center")
         align = self.arg.get("align", "center")
@@ -123,33 +133,44 @@ class TemporalThinningFilter(AndFilter):
         )
 
         selected_chunks: list[np.ndarray] = []
-        groups = _group_positions(datatree, valid_indices, group_keys)
 
-        for group_idx, pos in enumerate(groups):
-            group_valid_indices = valid_indices[pos]
-            group_times_ns = sub_times_ns[pos]
-            group_seed = seed + group_idx
+        if profile_keys:
+            # Build group and profile membership from all Location indices so
+            # selected profiles retain levels with NaT timestamps.
+            all_indices = np.arange(len(times), dtype=np.int64)
+            groups = _group_positions(datatree, all_indices, group_keys)
 
-            if profile_keys:
-                # Thin whole soundings: collapse each profile to 1 representative timestamp,
-                # thin those timestamps, then expand back to all vertical levels.
+            for group_idx, pos in enumerate(groups):
+                group_all_indices = all_indices[pos]
+                group_seed = seed + group_idx
+
                 profile_positions = _group_positions(
-                    datatree, group_valid_indices, profile_keys
+                    datatree, group_all_indices, profile_keys
                 )
-                rep_times = np.empty(len(profile_positions), dtype=np.int64)
-                for p_idx, p_pos in enumerate(profile_positions):
-                    p_times = group_times_ns[p_pos]
-                    if profile_time == "min":
-                        rep_times[p_idx] = int(np.min(p_times))
-                    elif profile_time == "max":
-                        rep_times[p_idx] = int(np.max(p_times))
-                    else:  # "median"
-                        rep_times[p_idx] = int(np.median(p_times))
+                rep_times_list: list[int] = []
+                valid_profile_ids: list[int] = []
 
-                profile_ids = np.arange(len(profile_positions), dtype=np.int64)
+                for p_idx, p_pos in enumerate(profile_positions):
+                    p_loc_indices = group_all_indices[p_pos]
+                    p_valid_mask = valid_mask[p_loc_indices]
+                    if not np.any(p_valid_mask):
+                        continue
+                    p_times = times[p_loc_indices[p_valid_mask]].view(np.int64)
+                    if profile_time == "min":
+                        rep_time = int(np.min(p_times))
+                    elif profile_time == "max":
+                        rep_time = int(np.max(p_times))
+                    else:  # "median"
+                        rep_time = _int_median(p_times)
+                    rep_times_list.append(rep_time)
+                    valid_profile_ids.append(p_idx)
+
+                if not valid_profile_ids:
+                    continue
+
                 kept_profiles = self._thin_single_series(
-                    sub_times_ns=rep_times,
-                    valid_indices=profile_ids,
+                    sub_times_ns=np.asarray(rep_times_list, dtype=np.int64),
+                    valid_indices=np.asarray(valid_profile_ids, dtype=np.int64),
                     use_interval=use_interval,
                     step_ns=step_ns,
                     ref_ns=ref_ns,
@@ -158,11 +179,16 @@ class TemporalThinningFilter(AndFilter):
                     seed=group_seed,
                 )
                 for p_idx in kept_profiles:
-                    selected_chunks.append(
-                        group_valid_indices[profile_positions[p_idx]]
-                    )
-            else:
-                # Thin individual observations within this group (e.g., high-res ascent)
+                    selected_chunks.append(group_all_indices[profile_positions[p_idx]])
+        else:
+            sub_times_ns = times[valid_indices].view(np.int64)
+            groups = _group_positions(datatree, valid_indices, group_keys)
+
+            for group_idx, pos in enumerate(groups):
+                group_valid_indices = valid_indices[pos]
+                group_times_ns = sub_times_ns[pos]
+                group_seed = seed + group_idx
+
                 kept = self._thin_single_series(
                     sub_times_ns=group_times_ns,
                     valid_indices=group_valid_indices,
@@ -265,12 +291,29 @@ class TemporalThinningFilter(AndFilter):
         seed: int,
     ) -> np.ndarray:
         idx_tiebreaker = np.arange(len(sub_times_ns))
+        selected: list[int] = []
 
         if strategy == "first":
             order = np.lexsort((idx_tiebreaker, sub_times_ns))
-        elif strategy == "last":
+            last_accepted: int | None = None
+            for idx in order:
+                t = int(sub_times_ns[idx])
+                if last_accepted is None or (t - last_accepted) >= spacing_ns:
+                    last_accepted = t
+                    selected.append(int(valid_indices[idx]))
+            return np.sort(np.asarray(selected, dtype=np.int64))
+
+        if strategy == "last":
             order = np.lexsort((idx_tiebreaker, -sub_times_ns))
-        elif strategy == "random":
+            last_accepted = None
+            for idx in order:
+                t = int(sub_times_ns[idx])
+                if last_accepted is None or (last_accepted - t) >= spacing_ns:
+                    last_accepted = t
+                    selected.append(int(valid_indices[idx]))
+            return np.sort(np.asarray(selected, dtype=np.int64))
+
+        if strategy == "random":
             order = np.random.default_rng(seed).permutation(len(sub_times_ns))
         elif strategy == "center":
             nearest_k = (sub_times_ns - ref_ns + (spacing_ns // 2)) // spacing_ns
@@ -280,17 +323,21 @@ class TemporalThinningFilter(AndFilter):
         else:
             raise ValueError(f"Invalid temporal thinning strategy: {strategy}")
 
-        accepted_times: list[int] = []
-        selected: list[int] = []
-
+        # At most one accepted timestamp can fall in any bucket of width spacing_ns,
+        # so only the current and immediately adjacent buckets need to be checked.
+        accepted_buckets: dict[int, int] = {}
         for idx in order:
             t = int(sub_times_ns[idx])
-            pos = bisect_left(accepted_times, t)
-            if pos > 0 and (t - accepted_times[pos - 1]) < spacing_ns:
+            bucket = t // spacing_ns
+            if bucket in accepted_buckets:
                 continue
-            if pos < len(accepted_times) and (accepted_times[pos] - t) < spacing_ns:
+            prev_t = accepted_buckets.get(bucket - 1)
+            if prev_t is not None and (t - prev_t) < spacing_ns:
                 continue
-            insort(accepted_times, t)
+            next_t = accepted_buckets.get(bucket + 1)
+            if next_t is not None and (next_t - t) < spacing_ns:
+                continue
+            accepted_buckets[bucket] = t
             selected.append(int(valid_indices[idx]))
 
         return np.sort(np.asarray(selected, dtype=np.int64))
