@@ -51,6 +51,10 @@ plugins:
 # Markdown Extensions for code blocks, callouts, and formatting
 markdown_extensions:
   - admonition               # Support for !!! note "Title" callout boxes
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
   - pymdownx.details         # Collapsible admonitions
   - pymdownx.highlight:
       anchor_linenums: true
@@ -64,12 +68,19 @@ markdown_extensions:
 nav:
   - Home: index.md
   - Getting Started: getting-started.md
-  - Command Line: command-line.md
-  - BUFR Tanks: bufr-tanks.md
+  - User Guide:
+      - Configuration: configuration.md
+      - Ingesting Data: ingesting-data.md
+      - BUFR Tanks: bufr-tanks.md
+      - Accessing Data: accessing-data.md
+      - Filters: filters.md
+      - Command Line: command-line.md
+  - Development: development.md
   - API Reference:
       - Overview: api/index.md
       - Core API: api/core.md
       - Configuration: api/configuration.md
       - Data Access: api/data.md
+      - Filters: api/filters.md
       - Ingest & Listeners: api/ingest.md
       - Models: api/models.md

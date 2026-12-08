@@ -1,115 +1,158 @@
 # Getting Started
 
-This project is structured around the `geode` package under `src/geode`.
+## Requirements
 
-## Prerequisites
+| Need | For |
+|------|-----|
+| Python 3.11 or newer | Everything |
+| A source checkout of GEODE, with submodules | Everything (see note below) |
+| NCEPLIBS-bufr, bufr-query (`bufr` Python package), MPI | Ingest only |
 
-- Python 3.10 or newer
-- `pip` for package installation
+Reading data with `geode.get()` needs only the Python dependencies installed
+by `pip`. If you only read from an existing lake, skip
+[Dependencies for ingest](#dependencies-for-ingest).
 
-## Installation
+!!! note "Install from a source checkout"
+    GEODE reads its configuration templates (`configs/geode.yaml`,
+    `configs/ncep_dump.yaml`, and `configs/bufr/`) from the repository's
+    `configs/` directory, relative to the source tree. Install in editable
+    mode (`pip install -e .`) from a clone so those files can be found.
 
-From the repository root, install GEODE in editable mode:
+## Install
 
 ```bash
+git clone --recurse-submodules https://github.com/noaa-emc/geode
+cd geode
 python -m pip install -e .
 ```
 
-If you are developing GEODE locally, install with development extras:
+If you already cloned without submodules:
+
+```bash
+git submodule update --init --recursive
+```
+
+To also install the development tools (pytest, pytest-cov, ruff):
 
 ```bash
 python -m pip install -e ".[dev]"
 ```
 
-This installs GEODE and registers the `geode` command-line entry point.
+Either command installs the `geode` command-line entry point.
 
-## Dependencies
+### Python dependencies
 
-### Required runtime dependencies
+`pip` installs these from `pyproject.toml`, which is the authoritative list:
 
-GEODE runtime dependencies are managed in `pyproject.toml` under
-`[project].dependencies`:
+| Package | Version | Used for |
+|---------|---------|----------|
+| `icechunk` | ≥ 2 | Data lake storage |
+| `xarray` | ≥ 2025.8.0 | `DataTree` data model |
+| `numpy` | ≥ 1.23.4 | Arrays |
+| `shapely` | ≥ 2.1.1 | `region` and `geojson` filters |
+| `netCDF4` | any | Reading decoded BUFR output |
+| `PyYAML` | any | Configuration files |
+| `pywis-pubsub` | ≥ 0.12.0 | WIS2 MQTT client |
+| `requests` | ≥ 2.32.3 | WIS2 file downloads |
+| `wxflow` | ≥ 0.2.0 | Workflow utilities |
+| `SQLAlchemy` | any | Reserved for the future catalog database |
 
-- `icechunk==2.1.2`
-- `netCDF4`
-- `pywis-pubsub==0.12.0`
-- `PyYAML`
-- `requests==2.34.2`
-- `SQLAlchemy`
-- `wxflow==0.4.2`
-- `xarray>=2025.8.0`
+Development extras (`.[dev]`): `pytest`, `pytest-cov`, `ruff`.
 
-### Optional dependencies
+The `thinning` and `superobbing` filters use `scipy` if it is installed.
 
-Optional dependencies are managed in `pyproject.toml` under
-`[project.optional-dependencies]`.
+### Dependencies for ingest
 
-- `dev` extras:
-  - `pytest==9.1.1`
-  - `ruff==0.16.3`
+The ingestors decode BUFR with
+[bufr-query](https://github.com/NOAA-EMC/bufr-query), which is not on PyPI.
+You need:
 
-Install optional dependencies with:
+- [NCEPLIBS-bufr](https://github.com/NOAA-EMC/NCEPLIBS-bufr) (v12.3.0 is
+  used in the container)
+- bufr-query built with its Python bindings, so `import bufr` works
+- an MPI library (OpenMPI or your system's MPI)
+- the `src/spoc` submodule, which holds the observation builders for NCEP
+  dump types
+- BUFR tables: either `gettab` from NCEPLIBS-bufr on your `PATH`, or
+  `bufr.table_path` set in `geode.yaml`
 
-```bash
-python -m pip install -e ".[dev]"
+The easiest way to get all of this is the dev container in `.devcontainer/`
+or the CI image `ghcr.io/noaa-emc/geode:latest`. See
+[Development](development.md#environment). On an HPC system, load the site's
+bufr-query and MPI modules before installing GEODE.
+
+## Create your configuration
+
+GEODE reads its settings from `geode.yaml` in your user configuration
+directory:
+
+- `$XDG_CONFIG_HOME/geode/geode.yaml` if `XDG_CONFIG_HOME` is set
+- otherwise `~/.config/geode/geode.yaml`
+
+Run `geode admin --list-data-types` to load the configuration. On a fresh
+installation, this creates the directory, copies in the template from
+`configs/geode.yaml`, and prints
+
+```text
+Fresh geode.yaml copied to /home/<user>/.config/geode/geode.yaml. Customize it!
 ```
 
-## Running tests with pytest
+and exits. Edit the file and set at least `root_dir`, then run again. GEODE
+refuses to start while `root_dir` is empty.
 
-Run tests from the repository root:
-
-```bash
-python -m pytest test/ -v
+```yaml
+root_dir: "~/geode"   # required; your lake and downloads go under here
 ```
 
-The CI workflow runs:
+To read from a lake someone else maintains, see
+[Pointing to an existing data lake](accessing-data.md#pointing-to-an-existing-data-lake).
+Every option is described in [Configuration](configuration.md).
+
+## Check what is in the lake
 
 ```bash
-python -m pytest test/ -v -s -W error::pytest.PytestUnhandledThreadExceptionWarning
+geode admin --list-data-types
 ```
 
-## Package layout
+This prints one data type per line, for example `atms_npp`, `iasi_metop-b`,
+or `synop`. These are the names you pass to `geode.get()`. An empty result
+means the lake has no data yet: [ingest some](ingesting-data.md) or
+[point to an existing lake](accessing-data.md#pointing-to-an-existing-data-lake).
 
-The main areas of the package are:
-
-- `geode.geode` for the top-level retrieval API
-- `geode.configs` for configuration objects and validation
-- `geode.data` for data lake managers
-- `geode.ingest` for ingestors and WIS2 listeners
-- `geode.model` for model-level abstractions
-
-## Quick usage
+## Retrieve observations
 
 ```python
-from datetime import datetime
-from geode.geode import get
+import geode
 
-start = datetime(2024, 1, 1)
-end = datetime(2024, 1, 2)
-
-data = get("surface-based-observations/synop", start, end)
+data = geode.get(
+    "atms_npp",
+    "2026-09-15T03:00:00",
+    "2026-09-15T09:00:00",
+)
 print(data)
 ```
 
-## Configuration
+`data` is an `xarray.DataTree` with groups such as `MetaData` and `ObsValue`,
+holding only observations whose `MetaData/dateTime` is in the window.
 
-The configuration is loaded from the YAML files in the `configs/` directory. The configuration classes in `geode.configs` define the available lake types, database settings, and WIS2 ingest options.
+To subset further, pass filters:
 
-### BUFR tanks
-
-To ingest NCEP BUFR tanks, add a `bufr_tank` section to `geode.yaml`:
-
-```yaml
-bufr_tank:
-  root_path: "/path/to/tanks"
-  include_restricted: false
-  allow_unmapped: false
+```python
+data = geode.get(
+    "atms_npp",
+    "2026-09-15T03:00:00",
+    "2026-09-15T09:00:00",
+    filters=[
+        {"variables": ["ObsValue/brightnessTemperature"]},
+        {"region": "conus"},
+        {"thinning": {"grid": 1.0}},
+    ],
+)
 ```
 
-| Option | Description |
-|---|---|
-| `root_path` | Directory containing the tanks, laid out as `YYYYMMDD/bAAA/xxBBB` |
-| `include_restricted` | Allow tanks marked restricted in `table_a_mapping.yaml` |
-| `allow_unmapped` | Allow tanks that are not in `table_a_mapping.yaml`, stored under the name `bAAA_xxBBB` |
+## Next steps
 
-See [BUFR Tanks](bufr-tanks.md) for how tanks are stored.
+- [Accessing Data](accessing-data.md): everything about `geode.get()`
+- [Filters](filters.md): every filter and its options
+- [Ingesting Data](ingesting-data.md): load NCEP dump or WIS2 data into a lake
+- [Development](development.md): tests, linting, and contribution workflow

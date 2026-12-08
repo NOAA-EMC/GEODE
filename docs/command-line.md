@@ -1,84 +1,119 @@
 # Command Line
 
-This page describes GEODE's command-line operations.
-
-## Install
-
-Install GEODE from the repository root to register the `geode` command:
-
-```bash
-python -m pip install -e .
-```
-
-## Look Up a BUFR Descriptor
-
-Use `geode info bufr` followed by the FXY descriptor:
-
-```bash
-geode info bufr 001003
-```
-
-The command prints the complete WMO BUFR/CREX Table B entry as a Python
-dictionary. The output includes the descriptor name, units, scale, reference
-value, data width, class, notes, and status.
+Installing GEODE adds a `geode` command with two subcommands:
 
 ```text
-{'ClassNo': '01',
- 'ClassName_en': 'Identification',
- 'FXY': '001003',
- 'ElementName_en': 'WMO Region number/geographical area',
- 'BUFR_Unit': 'Code table',
- ...}
+geode ingest ncep_dump_reader <dump_id> <start_date> <end_date>
+geode ingest bufr_tank_reader <tank_id> <start_date> <end_date>
+geode ingest wis2_listener
+geode admin [--list-ingestors] [--list-data-types] [--list-bufr-tank-datasets]
 ```
 
-The FXY value must contain exactly six digits. An unknown or malformed value
-causes the command to exit with an error message.
+`geode --help`, `geode ingest --help`, and so on print usage for each level.
+The command can also be run as `python -m geode.cli`.
 
-## Look Up a Code Figure
+All subcommands read `geode.yaml` (see [Configuration](configuration.md)).
+On the very first run GEODE creates that file from the template and exits,
+so run the command again after editing it.
 
-For descriptors that use a WMO CodeFlag table, provide the code figure as a
-second positional argument:
+The exit status is 0 on success and 2 for a usage error such as a missing
+argument or a bad date. Errors during ingest are raised as Python exceptions
+with a traceback.
+
+## `geode ingest ncep_dump_reader`
+
+Ingest NCEP BUFR dump files for a dump type and a range of days.
 
 ```bash
-geode info bufr 001003 1
+geode ingest ncep_dump_reader <dump_id> <start_date> <end_date>
 ```
 
-The command first prints the complete Table B descriptor dictionary, then the
-matching CodeFlag dictionary. The CodeFlag result includes the FXY descriptor,
-code figure, entry name, notes, and status.
+| Argument     | Description |
+|--------------|-------------|
+| `dump_id`    | Dump type `id` from `configs/ncep_dump.yaml`, for example `atms`, `amsua`, `cris`, `iasi`, or `radiosonde`. |
+| `start_date` | First day, `YYYY-MM-DD`. Interpreted as 00:00 UTC. |
+| `end_date`   | Last day, `YYYY-MM-DD`. **Inclusive.** |
+
+Dates must be exactly `YYYY-MM-DD`. Values such as `2026-8-1` or
+`20260801` are rejected:
 
 ```text
-{'ClassNo': '01',
- 'FXY': '001003',
- 'ElementName_en': 'WMO Region number/geographical area',
- ...}
-{'FXY': '001003',
- 'CodeFigure': '1',
- 'EntryName_en': 'Region I',
- ...}
+geode ingest ncep_dump_reader: error: argument start_date: invalid date '20260801': expected YYYY-MM-DD
 ```
 
-The code figure must exactly match a `CodeFigure` value in the CodeFlag table.
-An unknown FXY and code-figure combination causes the command to exit with an
-error message.
+Example:
 
-## Ingest BUFR Tanks
+```bash
+geode ingest ncep_dump_reader atms 2026-08-01 2026-09-02
+```
 
-Use `geode ingest bufr_tank_reader` to ingest an NCEP BUFR tank for a range of UTC
-days, inclusive:
+Reads `<ncep_dump.root_path>/gdas.YYYYMMDD/<path_template>` for each day and
+each cycle in `hours`. Auxiliary files are staged into the current directory.
+May be launched under MPI. Details: [Ingesting Data](ingesting-data.md#ncep-dump-files).
+
+## `geode ingest bufr_tank_reader`
+
+Ingest an NCEP BUFR tank for a range of UTC days.
+
+```bash
+geode ingest bufr_tank_reader <tank_id> <start_date> <end_date>
+```
+
+| Argument     | Description |
+|--------------|-------------|
+| `tank_id`    | Tank ID, `bAAA/xxBBB`, for example `b002/xx001`. |
+| `start_date` | First day, `YYYY-MM-DD`, UTC. |
+| `end_date`   | Last day, `YYYY-MM-DD`, UTC. **Inclusive.** |
+
+Example:
 
 ```bash
 geode ingest bufr_tank_reader b002/xx001 2026-11-01 2026-11-05
 ```
 
 The command prints the tank and its dataset name. Days with no file for the tank are
-skipped. Restricted and unmapped tanks exit with an error unless they are allowed in the
-[configuration](getting-started.md#bufr-tanks).
+skipped. Restricted and unmapped tanks exit with status 1 and an error message unless
+they are allowed in the [configuration](configuration.md#bufr_tank). Details:
+[BUFR Tanks](bufr-tanks.md).
 
-To list every known tank with its dataset, format, and restriction:
+## `geode ingest wis2_listener`
+
+Subscribe to the WIS2 broker, download announced BUFR files, and ingest those
+with a registered ingestor.
 
 ```bash
-geode admin --list-bufr-tank-datasets
+geode ingest wis2_listener
 ```
 
-See [BUFR Tanks](bufr-tanks.md) for how tanks are stored.
+Takes no arguments. Broker, port, transport, topic, and download directory
+come from the `wis2` section of `geode.yaml`. Runs for `run_for_num_sec`
+seconds and then exits. Details:
+[Ingesting Data](ingesting-data.md#wis2-listener).
+
+## `geode admin`
+
+Administrative queries.
+
+```bash
+geode admin [--list-ingestors] [--list-data-types] [--list-bufr-tank-datasets]
+```
+
+| Option              | Description |
+|---------------------|-------------|
+| `--list-ingestors`  | Print the ID of every registered ingestor, one per line. |
+| `--list-data-types` | Print every data type in the configured lake, one per line, sorted. These are the names accepted by `geode.get()`. |
+| `--list-bufr-tank-datasets` | Print every known BUFR tank with its dataset, format, and restriction. |
+
+Options may be given together; output follows the order above. With no
+options, `geode admin` prints nothing.
+
+```bash
+$ geode admin --list-data-types
+atms_n20
+atms_npp
+synop
+```
+
+`--list-ingestors` imports the ingestors, which needs the `bufr` package.
+`--list-data-types` only lists the lake directory and needs nothing beyond a
+base install.

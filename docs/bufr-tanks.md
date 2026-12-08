@@ -5,8 +5,8 @@ GEODE can ingest NCEP BUFR tanks, the daily files laid out as
 is the local subcategory.
 
 Tanks are ingested with `geode ingest bufr_tank_reader`. See
-[Command Line](command-line.md#ingest-bufr-tanks) for usage and
-[Getting Started](getting-started.md#bufr-tanks) for configuration.
+[Command Line](command-line.md#geode-ingest-bufr_tank_reader) for usage and
+[Configuration](configuration.md#bufr_tank) for settings.
 
 ## From tank to dataset
 
