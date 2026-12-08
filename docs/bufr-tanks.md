@@ -128,8 +128,9 @@ Mnemonics starting with `.` are left out, with a comment in the YAML, because
       `.` cannot be queried, so they are left out of the mappings. These include the
       periods of maximum and minimum temperature in some surface tanks.
     - [#172](https://github.com/NOAA-EMC/bufr-query/issues/172): string values that are
-      not valid UTF-8 make the whole file fail. This affects `b000/xx101` and `b002/xx101`
-      on some days.
+      not valid UTF-8 cannot be read from the decoded file, as in `b000/xx101` and
+      `b002/xx101`. GEODE repairs them before reading: a character cut off at the end of a
+      field is dropped, and other invalid text is read as Latin-1.
     - [#174](https://github.com/NOAA-EMC/bufr-query/issues/174): a query path that names a
       non-replicated sequence crashes. The generated mappings avoid such paths.
     - [#175](https://github.com/NOAA-EMC/bufr-query/issues/175): `datetime` requires a
