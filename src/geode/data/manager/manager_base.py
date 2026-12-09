@@ -78,7 +78,7 @@ class DataManager:
         self,
         data_tree: xr.DataTree,
     ) -> None:
-        """Add MetaData/receivedDatetime (set to the current UTC time) if the ingest didn't supply one."""
+        """Add MetaData/receiptTime (set to the current UTC time) if the ingest didn't supply one."""
         group, name = ReceiptTimeKey.rsplit("/", 1)
         if group in data_tree.children and name in data_tree[group]:
             return
