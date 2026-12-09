@@ -9,6 +9,7 @@ from geode.data.filter import (
     thinning,  # noqa: F401
     time_window,  # noqa: F401
     variables,  # noqa: F401
+    variable_bounds,  # noqa: F401
 )
 from geode.data.filter.apply import apply
 
