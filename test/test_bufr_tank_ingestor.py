@@ -373,6 +373,30 @@ def test_padding_between_messages_is_skipped_and_edition_three_is_read(tmp_path)
     assert batches == [table + data[0], table + data[1]]
 
 
+def test_zero_length_header_is_skipped_instead_of_looping(tmp_path):
+    corrupt = bytearray(_bufr_message(0, b"x" * 30))
+    corrupt[4:7] = (0).to_bytes(3, "big")
+    data = _bufr_message(0, b"y" * 30)
+    path = tmp_path / "tank"
+    path.write_bytes(bytes(corrupt) + data)
+
+    with open(path, "rb") as handle:
+        messages = list(bufr_tank._bufr_messages(handle))
+
+    assert messages == [(len(corrupt), len(data), 0)]
+
+
+def test_tank_mappings_fall_back_to_installed_data_files(tmp_path, monkeypatch):
+    installed = tmp_path / "share" / "geode" / "spoc" / "tank" / "config"
+    installed.mkdir(parents=True)
+    monkeypatch.setattr(bufr_tank.importlib.util, "find_spec", lambda name: None)
+    monkeypatch.setattr(
+        bufr_tank, "installed_data_dirs", lambda *parts: [str(installed)]
+    )
+
+    assert bufr_tank._find_tanks_config_dir() == str(installed)
+
+
 def test_batch_files_are_removed_afterward(tmp_path):
     path = tmp_path / "tank"
     path.write_bytes(_bufr_message(0, b"a" * 40) + _bufr_message(0, b"b" * 40))

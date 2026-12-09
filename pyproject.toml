@@ -41,6 +41,11 @@ where = ["src"]
 "share/geode/configs/bufr" = [
 	"configs/bufr/*.yaml",
 ]
+# SPOC is a namespace package without __init__.py files, so its tank mappings
+# cannot be package data; ship them next to the GEODE configs instead.
+"share/geode/spoc/tank/config" = [
+	"src/spoc/tank/config/*.yaml",
+]
 
 [tool.setuptools.package-data]
 "geode.data.filter" = ["regions/*.geojson"]

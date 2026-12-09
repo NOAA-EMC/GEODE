@@ -17,7 +17,8 @@ IngestorPrefix = "bufr_tank"
 
 
 class BufrTankConfigError(ValueError):
-    """Raised when geode.yaml has no usable ``tank`` section."""
+    """Raised when geode.yaml has no usable ``bufr_tank`` section, or when tank
+    files were found but no decoder is registered for them."""
 
 
 class RestrictedBufrTankError(PermissionError):
@@ -88,15 +89,27 @@ class BufrTankReader:
             f"({info.format}); {len(file_paths)} file(s) found"
         )
 
-        ingestor_class = self._find_ingestor(info)
-        if ingestor_class is None:
-            logger.warning(
-                f"No ingestor registered for '{IngestorPrefix}/{info.tank_id}' or "
-                f"'{IngestorPrefix}/{info.dataset}'; skipping {len(file_paths)} file(s)"
-            )
+        if not file_paths:
             return info.dataset
 
-        self._init_mpi()
+        ingestor_class = self._find_ingestor(info)
+        if ingestor_class is None:
+            raise BufrTankConfigError(
+                f"No decoder registered for '{IngestorPrefix}/{info.tank_id}' or "
+                f"'{IngestorPrefix}/{info.dataset}'; cannot ingest {len(file_paths)} "
+                f"file(s). Add a mapping for {info.tank_id} to SPOC's tank/config"
+            )
+
+        # Decoding is serial (Parser.parse() without a communicator), so only rank 0
+        # reads and writes; other ranks would duplicate appends to the same lake.
+        rank, size = self._init_mpi()
+        if rank != 0:
+            return info.dataset
+        if size > 1:
+            logger.warning(
+                f"BUFR tank ingest is serial; {size - 1} other MPI rank(s) stay idle"
+            )
+
         for file_path in file_paths:
             ingestor = ingestor_class(info)
             ingestor.process(file_path)
@@ -113,11 +126,14 @@ class BufrTankReader:
                 return ingestors.make(ingestor_id)
         return None
 
-    def _init_mpi(self) -> None:
+    def _init_mpi(self) -> tuple[int, int]:
+        """Start the bufr MPI app if needed and return (rank, size) of the world."""
         # Deferred so mapping/path resolution works without starting the bufr MPI app
+        import bufr
+
         if self._mpi_app is None:
             import sys
 
-            import bufr
-
             self._mpi_app = bufr.mpi.App(sys.argv)
+        comm = bufr.mpi.Comm("world")
+        return comm.rank(), comm.size()

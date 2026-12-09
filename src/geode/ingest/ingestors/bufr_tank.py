@@ -26,7 +26,7 @@ import numpy as np
 import xarray as xr
 import yaml
 
-from geode.configs.config_path import PackageConfigDir
+from geode.configs.config_path import PackageConfigDir, installed_data_dirs
 from geode.configs.geode_config import geode_config
 from geode.configs.table_a_mapping import BufrTankInfo
 from geode.data.keys import LocationKey
@@ -38,14 +38,19 @@ logger = logging.getLogger(__name__)
 
 
 def _find_tanks_config_dir() -> str:
-    """Return SPOC's tank/config directory, which holds the tank mappings."""
+    """Return SPOC's tank/config directory, which holds the tank mappings.
+
+    In a checkout it is found through the ``spoc`` namespace package; a regular
+    install ships it as data-files under ``<prefix>/share/geode/spoc/tank/config``.
+    """
     spec = importlib.util.find_spec("spoc")
     locations = list(spec.submodule_search_locations or []) if spec else []
-    for location in locations:
-        path = os.path.join(location, "tank", "config")
+    candidates = [os.path.join(location, "tank", "config") for location in locations]
+    candidates += installed_data_dirs("spoc", "tank", "config")
+    for path in candidates:
         if os.path.isdir(path):
             return path
-    return os.path.join(locations[0] if locations else "spoc", "tank", "config")
+    return candidates[0]
 
 
 TanksConfigDir = _find_tanks_config_dir()
@@ -57,6 +62,7 @@ RawReportPieceLength = 8
 BufrMagic = b"BUFR"
 BufrTableCategory = 11  # DX table messages describe the data messages that follow
 _ReadSize = 1 << 20
+_MinMessageLength = 12  # Section 0 (8 bytes) plus the "7777" end section
 
 DatasetSplitsPath = os.path.join(PackageConfigDir, "bufr", "dataset_splits.yaml")
 SatelliteNamesPath = os.path.join(PackageConfigDir, "bufr", "satellite_names.yaml")
@@ -339,6 +345,13 @@ def _bufr_messages(handle: BinaryIO) -> Iterator[tuple[int, int, int]]:
             continue
 
         length = int.from_bytes(header[4:7], "big")
+        if length < _MinMessageLength:
+            # A corrupt header; yielding it would never advance the offset
+            logger.warning(
+                f"Skipping BUFR header at byte {offset} with invalid length {length}"
+            )
+            offset += len(BufrMagic)
+            continue
         edition = header[7]
         yield offset, length, header[18] if edition >= 4 else header[16]
         offset += length

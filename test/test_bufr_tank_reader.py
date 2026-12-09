@@ -85,8 +85,48 @@ def test_allow_unmapped_falls_back_to_tank_name(tank_root, monkeypatch, caplog):
     assert reader.get_file_paths(info.tank_id, Day1, Day1) == [path]
 
     with caplog.at_level("WARNING", logger=bufr_tank_reader.__name__):
-        assert reader.ingest("b000/xx999", Day1, Day1) == "b000_xx999"
+        assert reader.ingest("b000/xx999", Day2, Day2) == "b000_xx999"
     assert "fallback dataset name 'b000_xx999'" in caplog.text
+
+
+def test_files_without_a_decoder_raise(tank_root, monkeypatch):
+    monkeypatch.setattr(geode_config.bufr_tank, "allow_unmapped", True)
+    _touch_tank(tank_root, Day1, "b000/xx999")
+
+    reader = bufr_tank_reader.BufrTankReader()
+    with pytest.raises(bufr_tank_reader.BufrTankConfigError, match="No decoder"):
+        reader.ingest("b000/xx999", Day1, Day1)
+    # Days without files are still a no-op
+    assert reader.ingest("b000/xx999", Day2, Day2) == "b000_xx999"
+
+
+def test_only_rank_zero_ingests(tank_root, monkeypatch):
+    from geode.ingest.ingestors import factory
+
+    calls = []
+
+    class _Ingestor:
+        def __init__(self, info):
+            pass
+
+        def process(self, file_path):
+            calls.append(file_path)
+
+    monkeypatch.setitem(factory.RegisteredIngestors, "bufr_tank/b000/xx001", _Ingestor)
+    path = _touch_tank(tank_root, Day1, "b000/xx001")
+    reader = bufr_tank_reader.BufrTankReader()
+
+    monkeypatch.setattr(
+        bufr_tank_reader.BufrTankReader, "_init_mpi", lambda self: (1, 2)
+    )
+    assert reader.ingest("b000/xx001", Day1, Day1) == "surface_synop"
+    assert calls == []
+
+    monkeypatch.setattr(
+        bufr_tank_reader.BufrTankReader, "_init_mpi", lambda self: (0, 2)
+    )
+    reader.ingest("b000/xx001", Day1, Day1)
+    assert calls == [path]
 
 
 def test_allow_unmapped_keeps_mapped_names(tank_root, monkeypatch):
@@ -132,7 +172,9 @@ def test_prefers_tank_specific_ingestor(tank_root, monkeypatch):
     monkeypatch.setitem(
         factory.RegisteredIngestors, "bufr_tank/b000/xx002", _Recorder("tank")
     )
-    monkeypatch.setattr(bufr_tank_reader.BufrTankReader, "_init_mpi", lambda self: None)
+    monkeypatch.setattr(
+        bufr_tank_reader.BufrTankReader, "_init_mpi", lambda self: (0, 1)
+    )
 
     path1 = _touch_tank(tank_root, Day1, "b000/xx001")
     path2 = _touch_tank(tank_root, Day1, "b000/xx002")
