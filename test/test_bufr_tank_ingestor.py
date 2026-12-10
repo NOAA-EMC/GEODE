@@ -117,8 +117,14 @@ def test_finalize_tree_returns_none_when_all_rows_are_empty():
     assert finalize_tree(tree, LEVELS) is None
 
 
+def _times(size):
+    # Every put needs MetaData/dateTime to build the time index
+    return ("Location", np.arange(size).astype("datetime64[s]"))
+
+
 def _tree(names, size=2):
     meta = xr.Dataset({name: ("Location", np.arange(size)) for name in names})
+    meta["dateTime"] = _times(size)
     root = xr.Dataset(coords={"Location": np.arange(size)})
     return xr.DataTree.from_dict({"/": root, "/MetaData": meta})
 
@@ -264,7 +270,7 @@ def test_missing_values_in_int64_variables_stay_missing_when_stored(
     manager, path = _manager(tmp_path, monkeypatch)
     data = xr.DataArray(np.array([1.5e9, np.nan]), dims="Location")
     data.encoding.update(dtype=np.int64, _FillValue=np.iinfo(np.int64).max)
-    meta = xr.Dataset({"frequency": data})
+    meta = xr.Dataset({"frequency": data, "dateTime": _times(2)})
     root = xr.Dataset(coords={"Location": np.arange(2)})
     datasets = store_large_integers_as_float({"/": root, "/MetaData": meta})
 
