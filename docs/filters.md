@@ -158,9 +158,6 @@ Rules:
 - Windows start at the **first observation in stored order** after time-window
   selection, not at `start_time`. Windows are `[t, t + window]` for
   `t = first, first + period, first + 2·period, …`, including both ends.
-  This filter assumes timestamps are sorted: it generates window starts only
-  up to the last stored timestamp, so unsorted input can omit observations
-  or return no data.
 
 ```python
 # Observations within 30 minutes after each 6-hour step,
@@ -243,8 +240,6 @@ How each variable is combined:
 Multi-channel variables are combined channel by channel.
 
 Superobs are returned in order of each cell's first member. If the input was
-time-sorted, the output is re-sorted by `MetaData/dateTime` so that
-`is_sorted` stays true.
 
 Only the members of kept cells are read from storage.
 

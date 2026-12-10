@@ -20,6 +20,7 @@ def test_get(use_data_lake):
     assert np.all(times >= np.datetime64("2021-07-31T22:44:00")) and np.all(
         times < np.datetime64("2021-07-31T22:44:42")
     )
+    assert "Index" not in result.children
 
 
 def test_get_time_bounds(use_data_lake):
@@ -335,6 +336,176 @@ def test_get_preserves_integer_dtypes(use_empty_data_lake):
     assert result["ObsValue/temperature"].dtype == np.dtype("float32")
     assert result["MetaData/dateTime"].dtype == np.dtype("datetime64[ns]")
     assert result["MetaData/stationID"].values[1] == 2147483647
+
+
+def test_get_receipt_time(use_empty_data_lake):
+    from geode.data.manager import data_manager
+
+    def make_batch(times, received, temperature):
+        size = len(times)
+        return xr.DataTree.from_dict(
+            {
+                "/": xr.Dataset(coords={"Location": np.arange(size)}),
+                "/MetaData": xr.Dataset(
+                    {
+                        "dateTime": (
+                            "Location",
+                            np.array(times, dtype="datetime64[s]"),
+                        ),
+                        "receiptTime": (
+                            "Location",
+                            np.full(size, np.datetime64(received, "s")),
+                        ),
+                    }
+                ),
+                "/ObsValue": xr.Dataset(
+                    {"temperature": ("Location", np.full(size, temperature))}
+                ),
+            }
+        )
+
+    # Observation times interleave so both batches fall in the same time window.
+    data_manager.put(
+        "receipt_test",
+        make_batch(
+            ["2021-07-31T22:00:00", "2021-07-31T22:20:00", "2021-07-31T22:40:00"],
+            "2021-07-31T23:00:00",
+            1.0,
+        ),
+    )
+    data_manager.put(
+        "receipt_test",
+        make_batch(
+            ["2021-07-31T22:10:00", "2021-07-31T22:30:00"],
+            "2021-07-31T23:30:00",
+            2.0,
+        ),
+    )
+    # A backfilled batch received before the earlier batches, so receipt times
+    # are not sorted in storage or in the time-ordered result.
+    data_manager.put(
+        "receipt_test",
+        make_batch(
+            ["2021-07-31T22:05:00", "2021-07-31T22:50:00"],
+            "2021-07-31T22:50:00",
+            3.0,
+        ),
+    )
+
+    unfiltered = geode.get("receipt_test", "2021-07-31T22:00:00", "2021-07-31T23:00:00")
+    assert unfiltered.sizes["Location"] == 7
+    np.testing.assert_array_equal(
+        np.sort(unfiltered["MetaData/receiptTime"].values),
+        np.array(
+            ["2021-07-31T22:50:00"] * 2
+            + ["2021-07-31T23:00:00"] * 3
+            + ["2021-07-31T23:30:00"] * 2,
+            dtype="datetime64[ns]",
+        ),
+    )
+
+    result = geode.get(
+        "receipt_test",
+        "2021-07-31T22:00:00",
+        "2021-07-31T23:00:00",
+        filters=[
+            {
+                "receipt_time": {
+                    "start_time": np.datetime64("2021-07-31T23:15:00"),
+                    "end_time": np.datetime64("2021-07-31T23:45:00"),
+                }
+            }
+        ],
+    )
+
+    np.testing.assert_array_equal(
+        result["MetaData/dateTime"].values,
+        np.array(
+            ["2021-07-31T22:10:00", "2021-07-31T22:30:00"], dtype="datetime64[us]"
+        ),
+    )
+    np.testing.assert_array_equal(result["ObsValue/temperature"].values, [2.0, 2.0])
+    assert np.all(
+        result["MetaData/receiptTime"].values == np.datetime64("2021-07-31T23:30:00")
+    )
+    assert "Index" not in result.children
+
+    # The receipt window is end-exclusive: records received exactly at
+    # end_time (23:30) are excluded.
+    result = geode.get(
+        "receipt_test",
+        "2021-07-31T22:00:00",
+        "2021-07-31T23:00:00",
+        filters=[
+            {
+                "receipt_time": {
+                    "start_time": np.datetime64("2021-07-31T22:50:00"),
+                    "end_time": np.datetime64("2021-07-31T23:30:00"),
+                }
+            }
+        ],
+    )
+
+    order = np.argsort(result["MetaData/dateTime"].values)
+    np.testing.assert_array_equal(
+        result["MetaData/dateTime"].values[order],
+        np.array(
+            [
+                "2021-07-31T22:00:00",
+                "2021-07-31T22:05:00",
+                "2021-07-31T22:20:00",
+                "2021-07-31T22:40:00",
+                "2021-07-31T22:50:00",
+            ],
+            dtype="datetime64[ns]",
+        ),
+    )
+    np.testing.assert_array_equal(
+        result["ObsValue/temperature"].values[order], [1.0, 3.0, 1.0, 1.0, 3.0]
+    )
+
+
+def test_get_preserves_millisecond_times(use_empty_data_lake):
+    from geode.data.manager import data_manager
+
+    def make_batch(times):
+        times = np.array(times)
+        return xr.DataTree.from_dict(
+            {
+                "/": xr.Dataset(coords={"Location": np.arange(len(times))}),
+                "/MetaData": xr.Dataset({"dateTime": ("Location", times)}),
+                "/ObsValue": xr.Dataset(
+                    {"temperature": ("Location", np.ones(len(times)))}
+                ),
+            }
+        )
+
+    # The first batch is whole seconds, so the append needs finer units than
+    # xarray would infer from it.
+    first = np.array(
+        ["2021-07-31T22:44:00.000", "2021-07-31T22:44:01.000"], dtype="datetime64[ms]"
+    )
+    second = np.array(
+        ["2021-07-31T22:44:00.050", "2021-07-31T22:44:00.999"], dtype="datetime64[ms]"
+    )
+    data_manager.put("ms_test", make_batch(first))
+    data_manager.put("ms_test", make_batch(second))
+
+    result = geode.get("ms_test", "2021-07-31T22:44:00", "2021-07-31T22:45:00")
+
+    np.testing.assert_array_equal(
+        np.sort(result["MetaData/dateTime"].values),
+        np.sort(np.concatenate([first, second]).astype("datetime64[ns]")),
+    )
+
+    # Sub-millisecond times must fail loudly rather than be truncated.
+    with pytest.raises(UserWarning, match="serialized faithfully"):
+        data_manager.put(
+            "ms_test",
+            make_batch(
+                np.array(["2021-07-31T22:44:30.000001"], dtype="datetime64[us]")
+            ),
+        )
 
 
 if __name__ == "__main__":

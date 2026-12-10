@@ -10,6 +10,11 @@ class ValidationError(Exception):
 
 
 class FilterBase:
+    # True if the filter reads /Index; apply() rebuilds a stale index first.
+    uses_index = False
+    # True if /Index is still valid after the filter (or keeps it valid itself).
+    preserves_index = False
+
     def __init__(self, arg: Any):
         self._validate(arg)
         self.arg = arg
@@ -30,10 +35,10 @@ class FilterBase:
 
 
 class AndFilter(FilterBase):
-    def apply(self, ds: xr.DataTree) -> xr.DataTree:
+    def apply(self, dt: xr.DataTree) -> xr.DataTree:
         raise NotImplementedError()
 
 
 class OrFilter(FilterBase):
-    def make_mask(self, ds: xr.DataTree) -> xr.DataArray:
+    def make_mask(self, dt: xr.DataTree) -> xr.DataArray:
         raise NotImplementedError()

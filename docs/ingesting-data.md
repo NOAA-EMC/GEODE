@@ -253,10 +253,6 @@ class SsmisIngestor(ObsBuilderIngestor):
         super().__init__("ssmis", SsmisObsBuilder())
 ```
 
-`ObsBuilderIngestor` marks its output as time-sorted (`is_sorted=True`) and
-promotes `dateTime`, `latitude`, and `longitude` to coordinates. Pass
-`is_sorted=False` if your builder does not produce time-ordered data.
-
 For any other format, subclass `BaseIngestor` and implement
 `_process(file_path)` to return an `xarray.DataTree`, or a dictionary of them
 keyed by category. Every node with observations must use a `Location`

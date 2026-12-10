@@ -40,8 +40,6 @@ class SuperobbingFilter(AndFilter):
         super().__init__(arg)
 
     def apply(self, datatree: xr.DataTree) -> xr.DataTree:
-        was_sorted = bool(datatree.attrs.get("is_sorted", False))
-
         lats = np.asarray(datatree[LatitudeKey].variable.values, dtype=np.float64)
         lons = np.asarray(datatree[LongitudeKey].variable.values, dtype=np.float64)
 
@@ -51,7 +49,6 @@ class SuperobbingFilter(AndFilter):
             result = datatree.map_over_datasets(
                 lambda ds: ds.isel({LocationKey: []}) if LocationKey in ds.dims else ds
             )
-            result.attrs["is_sorted"] = was_sorted
             return result
 
         grid = self.arg.get("grid")
@@ -101,7 +98,7 @@ class SuperobbingFilter(AndFilter):
                 aggregation=aggregation,
             )
         )
-        return self._restore_timestamp_order(result, was_sorted=was_sorted)
+        return result
 
     @staticmethod
     def _cluster_indices_grid(
@@ -366,46 +363,6 @@ class SuperobbingFilter(AndFilter):
         )
         out.encoding = dict(da.encoding)
         return out
-
-    @staticmethod
-    def _restore_timestamp_order(
-        result: xr.DataTree,
-        was_sorted: bool,
-    ) -> xr.DataTree:
-        """Preserve monotonic MetaData/dateTime order when input was sorted."""
-        if not was_sorted:
-            if "is_sorted" in result.attrs:
-                result.attrs["is_sorted"] = False
-            return result
-
-        try:
-            dt_vals = np.asarray(result[DateTimeKey].variable.values)
-        except KeyError:
-            result.attrs["is_sorted"] = False
-            return result
-
-        if dt_vals.size == 0:
-            result.attrs["is_sorted"] = True
-            return result
-
-        has_missing = (
-            np.isnat(dt_vals).any()
-            if np.issubdtype(dt_vals.dtype, np.datetime64)
-            else not np.isfinite(dt_vals).all()
-        )
-        if has_missing:
-            result.attrs["is_sorted"] = False
-            return result
-
-        if dt_vals.size > 1 and not np.all(dt_vals[1:] >= dt_vals[:-1]):
-            sort_order = np.argsort(dt_vals, kind="stable")
-            result = result.map_over_datasets(
-                lambda ds: (
-                    ds.isel({LocationKey: sort_order}) if LocationKey in ds.dims else ds
-                )
-            )
-        result.attrs["is_sorted"] = True
-        return result
 
     @classmethod
     def _validate(cls, arg: dict[str, Any]) -> None:

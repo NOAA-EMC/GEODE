@@ -3,6 +3,7 @@ from geode.data.filter import (
     channels,  # noqa: F401
     geojson,  # noqa: F401
     periodic,  # noqa: F401
+    receipt_time,  # noqa: F401
     region,  # noqa: F401
     superob,  # noqa: F401
     temporal_thinning,  # noqa: F401

@@ -10,12 +10,16 @@ from geode.data.keys import (
     LatitudeKey,
     LocationKey,
     LongitudeKey,
+    SortedTimeKey,
+    TimeIndexKey,
     TimeKey,
 )
 
 
 @register_filter("variables")
 class VariableFilter(AndFilter):
+    preserves_index = True
+
     def __init__(self, arg: Sequence[str]):
 
         # Add mandatory keys to the argument sequence
@@ -24,6 +28,8 @@ class VariableFilter(AndFilter):
         arg.add(LocationKey)
         arg.add(LatitudeKey)
         arg.add(LongitudeKey)
+        arg.add(TimeIndexKey)
+        arg.add(SortedTimeKey)
         arg = list(arg)
 
         super().__init__(arg)

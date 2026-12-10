@@ -277,53 +277,6 @@ def test_superobbing_median_longitude_antimeridian_unwrap():
     assert np.isclose(abs(out_lon), 180.0, atol=1e-6)
 
 
-def test_superobbing_preserves_sorted_timestamps():
-    # Timestamps [0, 2, 4, 100]s where (0, 3) share cell (0.1, 0.1)/(0.2, 0.2)
-    # and (1, 2) share cell (10.05, 10.05)/(10.10, 10.10);
-    # cluster means are 50s and 3s, which must be re-sorted to [3s, 50s].
-    times = np.array(
-        [
-            "2021-07-31T22:44:00",
-            "2021-07-31T22:44:02",
-            "2021-07-31T22:44:04",
-            "2021-07-31T22:45:40",
-        ],
-        dtype="datetime64[s]",
-    )
-    lats = np.array([0.1, 10.05, 10.10, 0.2], dtype=np.float64)
-    lons = np.array([0.1, 10.05, 10.10, 0.2], dtype=np.float64)
-    bt = np.array([100.0, 200.0, 220.0, 140.0], dtype=np.float32)
-
-    dt = xr.DataTree.from_dict(
-        {
-            "/": xr.Dataset(coords={"Location": np.arange(4, dtype=np.int32)}),
-            "/MetaData": xr.Dataset(
-                {
-                    "dateTime": ("Location", times),
-                    "latitude": ("Location", lats),
-                    "longitude": ("Location", lons),
-                }
-            ),
-            "/ObsValue": xr.Dataset({"brightnessTemperature": ("Location", bt)}),
-        }
-    )
-    dt.attrs["is_sorted"] = True
-
-    out = SuperobbingFilter(
-        {"grid": [1.0, 1.0], "aggregation": "mean", "min_obs": 2}
-    ).apply(dt)
-
-    assert out.attrs.get("is_sorted") is True
-    expected_times = np.array(
-        ["2021-07-31T22:44:03", "2021-07-31T22:44:50"],
-        dtype="datetime64[s]",
-    )
-    np.testing.assert_array_equal(out["MetaData/dateTime"].values, expected_times)
-    np.testing.assert_allclose(
-        out["ObsValue/brightnessTemperature"].values, [210.0, 120.0]
-    )
-
-
 def test_superobbing_avoids_eager_full_materialization():
     class SliceTrackingArray:
         def __init__(self, data: np.ndarray):
