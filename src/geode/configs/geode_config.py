@@ -110,6 +110,25 @@ class NcepDumpConfig(ConfigBase):
         return [os.path.join(src_path, rel_path) for rel_path in rel_paths]
 
 
+# BUFR Tank Configuration
+
+
+class BufrTankConfig(ConfigBase):
+    """BUFR tanks laid out as ``{root_path}/YYYYMMDD/bAAA/xxBBB``."""
+
+    root_path = StrField()
+    include_restricted = Optional(BoolField(), default=False)
+    # Ingest BUFR tanks missing from table_a_mapping.yaml under a bAAA_xxBBB dataset name
+    allow_unmapped = Optional(BoolField(), default=False)
+    # Decode files larger than this in batches of messages to limit memory; 0 disables.
+    # bufr-query can use up to about 350x the batch size (ABI clear-sky radiances), so
+    # 128 MB keeps the worst tank near 44 GB.
+    max_batch_bytes = Optional(IntField(), default=128 * 1024**2)
+
+    def get_file_path(self, tank_id: str, day: datetime) -> str:
+        return os.path.join(self.root_path, day.strftime("%Y%m%d"), tank_id)
+
+
 # Main Configuration Class
 
 
@@ -126,6 +145,8 @@ class GeodeConfig(ConfigBase):
     )
     wis2 = Wis2Config(root_dir=root_dir)
     ncep_dump = NcepDumpConfig()
+    # Optional so existing user geode.yaml files without a BUFR tank block still load
+    bufr_tank = Optional(BufrTankConfig(), default=None)
     bufr = BufrConfig()
 
     def __init__(self, config_path: str):
