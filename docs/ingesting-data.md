@@ -1,11 +1,12 @@
 # Ingesting Data
 
 Ingest reads observations from a source, converts them to an
-`xarray.DataTree`, and appends them to the lake. Two sources are supported:
+`xarray.DataTree`, and appends them to the lake. Three sources are supported:
 
 | Source | Command | Typical use |
 |--------|---------|-------------|
 | NCEP BUFR dump files on disk | `geode ingest ncep_dump_reader` | Backfilling a date range of GDAS dumps |
+| NCEP BUFR tanks on disk | `geode ingest bufr_tank_reader` | Daily tank files; see [BUFR Tanks](bufr-tanks.md) |
 | WIS2 Global Broker (MQTT) | `geode ingest wis2_listener` | Near-real-time WMO surface and upper-air data |
 
 ## How ingest works

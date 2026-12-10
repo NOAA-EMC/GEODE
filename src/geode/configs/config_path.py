@@ -1,5 +1,6 @@
 import os
 import shutil
+import site
 import sys
 
 import yaml
@@ -8,11 +9,37 @@ AppName = "geode"
 GeodeConfigName = f"{AppName}.yaml"
 
 
+def installed_data_dirs(*parts: str) -> list[str]:
+    """Return candidate ``<prefix>/share/geode/...`` paths for installed data-files.
+
+    ``pip install`` puts data-files under ``sys.prefix``; ``pip install --user`` puts
+    them under the user base (e.g. ``~/.local``).
+    """
+    prefixes = [sys.prefix, sys.base_prefix, site.getuserbase()]
+    unique = [prefix for i, prefix in enumerate(prefixes) if prefix not in prefixes[:i]]
+    return [os.path.join(prefix, "share", AppName, *parts) for prefix in unique]
+
+
 class _ConfigPaths:
     @staticmethod
     def get_package_config_dir() -> str:
-        return os.path.realpath(
+        # Source tree / editable install: <repo>/src/geode/configs -> <repo>/configs
+        source_dir = os.path.realpath(
             os.path.join(os.path.dirname(__file__), "..", "..", "..", "configs")
+        )
+        if os.path.isdir(source_dir):
+            return source_dir
+
+        # Regular install: configs are shipped as data-files under
+        # <prefix>/share/geode/configs (see [tool.setuptools.data-files]).
+        installed_dirs = installed_data_dirs("configs")
+        for installed_dir in installed_dirs:
+            if os.path.isdir(installed_dir):
+                return installed_dir
+
+        raise FileNotFoundError(
+            "Could not locate geode package configs; looked in "
+            + ", ".join([source_dir, *installed_dirs])
         )
 
     @classmethod

@@ -53,12 +53,15 @@ wis2:
 ncep_dump:
   root_path: "/lfs/h1/ops/prod/com/obsproc/v1.3"
 
+bufr_tank:
+  root_path: "/path/to/tanks"
+
 bufr: null
 ```
 
 The top-level keys `root_dir`, `data_lake`, `wis2`, `ncep_dump`, and `bufr`
 must all be present, even when you do not use that part of GEODE. `bufr` may
-be `null`.
+be `null`. `bufr_tank` may be left out if you do not ingest BUFR tanks.
 
 ### Top level
 
@@ -69,6 +72,7 @@ be `null`.
 | `data_lake`       | mapping | yes      | —       | Storage backend. See [`data_lake`](#data_lake). |
 | `wis2`            | mapping | yes      | —       | WIS2 listener settings. See [`wis2`](#wis2). |
 | `ncep_dump`       | mapping | yes      | —       | NCEP dump reader settings. See [`ncep_dump`](#ncep_dump). |
+| `bufr_tank`       | mapping | no       | none    | BUFR tank reader settings. See [`bufr_tank`](#bufr_tank). |
 | `bufr`            | mapping or `null` | yes | — | BUFR decoding settings. See [`bufr`](#bufr). |
 
 !!! warning "`run_for_num_sec` is effectively required for the WIS2 listener"
@@ -141,6 +145,18 @@ are ingested.
 | Key         | Type   | Required | Description |
 |-------------|--------|----------|-------------|
 | `root_path` | string | yes      | Root of the NCEP dump tree. Files are read from `<root_path>/gdas.YYYYMMDD/<path_template>` (see [`ncep_dump.yaml`](#ncep_dumpyaml-reference)). Used exactly as written: `~` is not expanded and it is not relative to `root_dir`. Set it to `""` if you do not ingest dump files. |
+
+### `bufr_tank`
+
+Settings for `geode ingest bufr_tank_reader`. See [BUFR Tanks](bufr-tanks.md) for how
+tanks are stored.
+
+| Key                  | Type    | Required | Default     | Description |
+|----------------------|---------|----------|-------------|-------------|
+| `root_path`          | string  | yes      | —           | Directory containing the tanks, laid out as `YYYYMMDD/bAAA/xxBBB`. |
+| `include_restricted` | boolean | no       | `false`     | Allow tanks marked restricted in `table_a_mapping.yaml`. |
+| `allow_unmapped`     | boolean | no       | `false`     | Allow tanks that are not in `table_a_mapping.yaml`, stored under the name `bAAA_xxBBB`. |
+| `max_batch_bytes`    | integer | no       | `134217728` | Decode files larger than this in batches of messages, to limit memory. `0` disables batching. |
 
 ### `bufr`
 
