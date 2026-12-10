@@ -1,0 +1,1701 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Geospatial Earth Observation Data Engine">
+      
+      
+        <meta name="author" content="NOAA NWS OMD">
+      
+      
+        <link rel="canonical" href="https://noaa-emc.github.io/geode/ingesting-data/">
+      
+      
+        <link rel="prev" href="../configuration/">
+      
+      
+        <link rel="next" href="../bufr-tanks/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Ingesting Data - GEODE</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/_mkdocstrings.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#ingesting-data" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="GEODE" class="md-header__button md-logo" aria-label="GEODE" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            GEODE
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Ingesting Data
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/noaa-emc/geode" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    noaa-emc/geode
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../getting-started/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Getting Started
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../configuration/" class="md-tabs__link">
+          
+  
+  
+  User Guide
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../development/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Development
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../api/" class="md-tabs__link">
+          
+  
+  
+  API Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="GEODE" class="md-nav__button md-logo" aria-label="GEODE" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    GEODE
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/noaa-emc/geode" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    noaa-emc/geode
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User Guide
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User Guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ingesting Data
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ingesting Data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#how-ingest-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How ingest works
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How ingest works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rules-the-lake-enforces" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rules the lake enforces
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#before-you-ingest" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Before you ingest
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ncep-dump-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        NCEP dump files
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="NCEP dump files">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#supported-dump-types" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Supported dump types
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#auxiliary-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Auxiliary files
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#running-under-mpi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Running under MPI
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#example-backfilling-a-month-on-an-hpc-system" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example: backfilling a month on an HPC system
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#wis2-listener" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        WIS2 listener
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="WIS2 listener">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#supported-wis2-topics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Supported WIS2 topics
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#how-long-it-runs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How long it runs
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#checking-what-was-ingested" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Checking what was ingested
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#adding-a-new-ingestor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adding a new ingestor
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bufr-tanks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    BUFR Tanks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../accessing-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Accessing Data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../filters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Filters
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../command-line/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Command Line
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../development/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Development
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/core/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Core API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data Access
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/filters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Filters
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/ingest/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ingest & Listeners
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#how-ingest-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How ingest works
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How ingest works">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#rules-the-lake-enforces" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rules the lake enforces
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#before-you-ingest" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Before you ingest
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ncep-dump-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        NCEP dump files
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="NCEP dump files">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#supported-dump-types" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Supported dump types
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#auxiliary-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Auxiliary files
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#running-under-mpi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Running under MPI
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#example-backfilling-a-month-on-an-hpc-system" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example: backfilling a month on an HPC system
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#wis2-listener" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        WIS2 listener
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="WIS2 listener">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#supported-wis2-topics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Supported WIS2 topics
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#how-long-it-runs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How long it runs
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#checking-what-was-ingested" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Checking what was ingested
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#adding-a-new-ingestor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adding a new ingestor
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="ingesting-data">Ingesting Data<a class="headerlink" href="#ingesting-data" title="Permanent link">&para;</a></h1>
+<p>Ingest reads observations from a source, converts them to an
+<code>xarray.DataTree</code>, and appends them to the lake. Three sources are supported:</p>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Command</th>
+<th>Typical use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NCEP BUFR dump files on disk</td>
+<td><code>geode ingest ncep_dump_reader</code></td>
+<td>Backfilling a date range of GDAS dumps</td>
+</tr>
+<tr>
+<td>NCEP BUFR tanks on disk</td>
+<td><code>geode ingest bufr_tank_reader</code></td>
+<td>Daily tank files; see <a href="../bufr-tanks/">BUFR Tanks</a></td>
+</tr>
+<tr>
+<td>WIS2 Global Broker (MQTT)</td>
+<td><code>geode ingest wis2_listener</code></td>
+<td>Near-real-time WMO surface and upper-air data</td>
+</tr>
+</tbody>
+</table>
+<h2 id="how-ingest-works">How ingest works<a class="headerlink" href="#how-ingest-works" title="Permanent link">&para;</a></h2>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>consumer ──(file path)──&gt; ingestor ──(DataTree)──&gt; data manager ──&gt; &lt;lake&gt;/&lt;data_type&gt;.icechunk
+</span></code></pre></div>
+<ul>
+<li>A <strong>consumer</strong> finds input files: the dump reader from the dump catalog,
+  the WIS2 listener from broker notifications.</li>
+<li>It looks up the <strong>ingestor</strong> registered for that input, for example
+  <code>ncep_dump/atms</code> or <code>wis2/surface-based-observations/synop</code>. Inputs with no
+  registered ingestor are skipped and the consumer prints
+  <code>[-] No ingestor found for ID: &lt;id&gt;</code>.</li>
+<li>The ingestor decodes the BUFR file and returns one data tree, or one per
+  category (for example one per satellite).</li>
+<li>The <strong>data manager</strong> writes each tree to <code>&lt;data_type&gt;.icechunk</code>, or
+  <code>&lt;data_type&gt;_&lt;category&gt;.icechunk</code>, in one Icechunk transaction on <code>main</code>.
+  The first write creates the repository. Later writes append along
+  <code>Location</code>.</li>
+</ul>
+<h3 id="rules-the-lake-enforces">Rules the lake enforces<a class="headerlink" href="#rules-the-lake-enforces" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Variable checks on append.</strong> Each incoming group with a <code>Location</code>
+  dimension must already exist and contain the same variable names as stored,
+  or <code>AppendSchemaError</code> is raised before writing. Entirely omitted stored
+  groups are not checked; callers must include all observation groups to
+  keep their <code>Location</code> dimensions aligned.</li>
+<li><strong>Complete dimensions.</strong> A data tree whose variables have unnamed (<code>dim_N</code>)
+  dimensions is skipped with
+  <code>[SKIP] Skipping category '&lt;name&gt;' - missing dimension data.</code></li>
+<li><strong>Atomic writes.</strong> Each append is one transaction. An interrupted ingest
+  leaves the previous commit intact.</li>
+<li><strong>No de-duplication.</strong> Ingesting the same file twice stores its
+  observations twice. Keep track of what has been ingested.</li>
+</ul>
+<h2 id="before-you-ingest">Before you ingest<a class="headerlink" href="#before-you-ingest" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Install the BUFR tooling described in
+   <a href="../getting-started/#dependencies-for-ingest">Getting Started</a>.</li>
+<li>Set <code>root_dir</code> and <code>data_lake</code> in <code>geode.yaml</code>. The lake is written at
+   <code>&lt;root_dir&gt;/&lt;base_dir&gt;</code>. See <a href="../configuration/">Configuration</a>.</li>
+<li>Make sure you own that lake. Do not ingest into a shared lake you do not
+   maintain.</li>
+</ol>
+<p>List the ingestors available in your installation:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>$<span class="w"> </span>geode<span class="w"> </span>admin<span class="w"> </span>--list-ingestors
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>ncep_dump/atms
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>ncep_dump/mhs
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>ncep_dump/iasi
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>ncep_dump/cris
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>ncep_dump/radiosonde
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>ncep_dump/amsua
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>wis2/surface-based-observations/synop
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>wis2/surface-based-observations/temp
+</span></code></pre></div>
+<h2 id="ncep-dump-files">NCEP dump files<a class="headerlink" href="#ncep-dump-files" title="Permanent link">&para;</a></h2>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>geode<span class="w"> </span>ingest<span class="w"> </span>ncep_dump_reader<span class="w"> </span>&lt;dump_id&gt;<span class="w"> </span>&lt;start_date&gt;<span class="w"> </span>&lt;end_date&gt;
+</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dump_id</code></td>
+<td>An <code>id</code> from <code>configs/ncep_dump.yaml</code>, such as <code>atms</code>.</td>
+</tr>
+<tr>
+<td><code>start_date</code></td>
+<td>First day to ingest, <code>YYYY-MM-DD</code>, UTC.</td>
+</tr>
+<tr>
+<td><code>end_date</code></td>
+<td>Last day to ingest, <code>YYYY-MM-DD</code>, UTC. <strong>Inclusive.</strong></td>
+</tr>
+</tbody>
+</table>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>geode<span class="w"> </span>ingest<span class="w"> </span>ncep_dump_reader<span class="w"> </span>atms<span class="w"> </span><span class="m">2026</span>-08-01<span class="w"> </span><span class="m">2026</span>-08-31
+</span></code></pre></div>
+<p>For each day from <code>start_date</code> to <code>end_date</code>, and each cycle in <code>hours</code>, the
+reader builds a path from <code>ncep_dump.root_path</code> and the type's
+<code>path_template</code>:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>&lt;root_path&gt;/gdas.YYYYMMDD/&lt;path_template with {hour}&gt;
+</span></code></pre></div>
+<p>It then ingests the files in date and cycle order.</p>
+<h3 id="supported-dump-types">Supported dump types<a class="headerlink" href="#supported-dump-types" title="Permanent link">&para;</a></h3>
+<p>A dump type can be ingested only if it has both an entry in
+<code>configs/ncep_dump.yaml</code> and a registered ingestor:</p>
+<table>
+<thead>
+<tr>
+<th><code>dump_id</code></th>
+<th>Ingestor</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>atms</code></td>
+<td><code>ncep_dump/atms</code></td>
+</tr>
+<tr>
+<td><code>amsua</code></td>
+<td><code>ncep_dump/amsua</code></td>
+</tr>
+<tr>
+<td><code>cris</code></td>
+<td><code>ncep_dump/cris</code></td>
+</tr>
+<tr>
+<td><code>iasi</code></td>
+<td><code>ncep_dump/iasi</code></td>
+</tr>
+<tr>
+<td><code>radiosonde</code></td>
+<td><code>ncep_dump/radiosonde</code></td>
+</tr>
+</tbody>
+</table>
+<p>Satellite ingestors split their output by platform, so one dump type
+produces several data types named <code>&lt;dump_id&gt;_&lt;category&gt;</code>, such as <code>atms_npp</code>,
+<code>atms_n20</code>, or <code>iasi_metop-b</code>.</p>
+<p>The catalog also lists <code>surface_obs</code>, <code>ssmis</code>, <code>seviri_asr</code>, <code>seviri_csr</code>,
+<code>ascat</code>, <code>viirs</code>, <code>avhrr</code>, and <code>aircraft</code>. These have no ingestor yet: the
+reader prints <code>No ingestor found</code> and writes nothing. <code>mhs</code> has an ingestor
+but no catalog entry, so <code>geode ingest ncep_dump_reader mhs</code> fails with
+<code>ValueError: No path template found for BUFR dump ID: mhs</code>.</p>
+<p>The categories come from the observation builders in the <code>src/spoc</code>
+submodule. Run <code>geode admin --list-data-types</code> after an ingest to see the
+exact names.</p>
+<h3 id="auxiliary-files">Auxiliary files<a class="headerlink" href="#auxiliary-files" title="Permanent link">&para;</a></h3>
+<p>Some dump types need extra input files, listed under <code>aux_file</code> in the
+catalog (for example <code>atms_beamwidth.txt</code> for <code>atms</code>). Before reading any
+data, the reader copies each one from <code>src/spoc/dump/aux/</code> into the <strong>current
+working directory</strong>, unless a file with that name is already there. Run the
+command from a writable scratch directory.</p>
+<h3 id="running-under-mpi">Running under MPI<a class="headerlink" href="#running-under-mpi" title="Permanent link">&para;</a></h3>
+<p>The dump reader initialises MPI through the <code>bufr</code> package, and the
+observation builders decode in parallel across MPI ranks. Rank 0 gathers the
+result and writes it to the lake. You can run it serially or with an MPI
+launcher:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>mpiexec<span class="w"> </span>-n<span class="w"> </span><span class="m">24</span><span class="w"> </span>geode<span class="w"> </span>ingest<span class="w"> </span>ncep_dump_reader<span class="w"> </span>atms<span class="w"> </span><span class="m">2026</span>-08-01<span class="w"> </span><span class="m">2026</span>-08-15
+</span></code></pre></div>
+<p>The <code>num_tasks</code>, <code>batch_days</code>, and <code>memory</code> values in <code>ncep_dump.yaml</code> record
+the task count, days per job, and memory that work well for each type when
+you split a long backfill into batch jobs. The <code>geode</code> command does not read
+them.</p>
+<h3 id="example-backfilling-a-month-on-an-hpc-system">Example: backfilling a month on an HPC system<a class="headerlink" href="#example-backfilling-a-month-on-an-hpc-system" title="Permanent link">&para;</a></h3>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="ch">#!/bin/bash</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="c1">#SBATCH --ntasks=24</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="c1">#SBATCH --time=06:00:00</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="nb">set</span><span class="w"> </span>-euo<span class="w"> </span>pipefail
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="nb">cd</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">SLURM_SUBMIT_DIR</span><span class="si">}</span><span class="s2">/work"</span><span class="w">     </span><span class="c1"># aux files are staged here</span>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>srun<span class="w"> </span>geode<span class="w"> </span>ingest<span class="w"> </span>ncep_dump_reader<span class="w"> </span>atms<span class="w"> </span><span class="m">2026</span>-08-01<span class="w"> </span><span class="m">2026</span>-08-15
+</span></code></pre></div>
+<p>Submit the second half of the month (<code>2026-08-16</code> to <code>2026-08-31</code>) only after
+the first job finishes. Appends to the same data type must not run at the
+same time.</p>
+<h2 id="wis2-listener">WIS2 listener<a class="headerlink" href="#wis2-listener" title="Permanent link">&para;</a></h2>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>geode<span class="w"> </span>ingest<span class="w"> </span>wis2_listener
+</span></code></pre></div>
+<p>The listener connects to the broker in the <code>wis2</code> section of <code>geode.yaml</code>,
+subscribes to <code>wis2.topic</code>, and handles each notification:</p>
+<ol>
+<li>Reads the download link from the WIS2 notification message: the first
+   <code>links</code> entry with <code>rel</code> of <code>canonical</code> or <code>update</code> and type
+   <code>application/bufr</code>.</li>
+<li>Downloads the file to
+   <code>&lt;root_dir&gt;/&lt;download_dir&gt;/&lt;category&gt;/&lt;subtopic&gt;/&lt;file&gt;</code>, for example
+   <code>.../downloads/surface-based-observations/synop/&lt;file&gt;</code>. The file is
+   streamed to disk and renamed into place only when complete.</li>
+<li>Looks up the ingestor <code>wis2/&lt;category&gt;/&lt;subtopic&gt;</code> using the last two
+   parts of the MQTT topic.</li>
+<li>If one exists, ingests the file and deletes it. Otherwise the file is left
+   in the download directory.</li>
+</ol>
+<h3 id="supported-wis2-topics">Supported WIS2 topics<a class="headerlink" href="#supported-wis2-topics" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Topic ends with</th>
+<th>Ingestor</th>
+<th>Data type</th>
+<th>BUFR mapping</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>surface-based-observations/synop</code></td>
+<td><code>wis2/surface-based-observations/synop</code></td>
+<td><code>synop</code></td>
+<td><code>configs/bufr/synop.yaml</code></td>
+</tr>
+<tr>
+<td><code>surface-based-observations/temp</code></td>
+<td><code>wis2/surface-based-observations/temp</code></td>
+<td><code>temp</code></td>
+<td><code>configs/bufr/temp.yaml</code></td>
+</tr>
+</tbody>
+</table>
+<p>These ingestors decode BUFR with WMO tables from <code>bufr.table_path</code>, or from
+the tables next to <code>gettab</code> on your <code>PATH</code> when that is unset.</p>
+<h3 id="how-long-it-runs">How long it runs<a class="headerlink" href="#how-long-it-runs" title="Permanent link">&para;</a></h3>
+<p>The listener runs for <code>run_for_num_sec</code> seconds, then disconnects and exits.
+To ingest continuously, run it from a scheduler or a loop:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="k">while</span><span class="w"> </span>true<span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span>geode<span class="w"> </span>ingest<span class="w"> </span>wis2_listener<span class="p">;</span><span class="w"> </span><span class="k">done</span>
+</span></code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>If <code>run_for_num_sec</code> is unset or <code>0</code>, the listener returns immediately
+without processing any messages.</p>
+</div>
+<p>Network errors during a download are printed (<code>[-] Network error ...</code>) and
+that notification is skipped. The listener keeps running.</p>
+<h2 id="checking-what-was-ingested">Checking what was ingested<a class="headerlink" href="#checking-what-was-ingested" title="Permanent link">&para;</a></h2>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>geode<span class="w"> </span>admin<span class="w"> </span>--list-data-types
+</span></code></pre></div>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">geode</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="n">data</span> <span class="o">=</span> <span class="n">geode</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"atms_npp"</span><span class="p">,</span> <span class="s2">"2026-08-01"</span><span class="p">,</span> <span class="s2">"2026-08-02"</span><span class="p">)</span>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">"MetaData/dateTime"</span><span class="p">]</span><span class="o">.</span><span class="n">min</span><span class="p">()</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">data</span><span class="p">[</span><span class="s2">"MetaData/dateTime"</span><span class="p">]</span><span class="o">.</span><span class="n">max</span><span class="p">()</span><span class="o">.</span><span class="n">values</span><span class="p">)</span>
+</span></code></pre></div>
+<h2 id="adding-a-new-ingestor">Adding a new ingestor<a class="headerlink" href="#adding-a-new-ingestor" title="Permanent link">&para;</a></h2>
+<p>Ingestors register themselves by ID with a decorator. The ID is what a
+consumer looks up: <code>ncep_dump/&lt;dump_id&gt;</code> or <code>wis2/&lt;category&gt;/&lt;subtopic&gt;</code>.</p>
+<p><strong>WIS2 BUFR source</strong> — write a BUFR mapping YAML in <code>configs/bufr/</code> and
+register a <code>BufrIngestor</code>:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="c1"># src/geode/ingest/ingestors/wis2.py</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">geode.ingest.ingestors</span><span class="w"> </span><span class="kn">import</span> <span class="n">register</span>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">geode.ingest.ingestors.bufr_ingestor</span><span class="w"> </span><span class="kn">import</span> <span class="n">BufrIngestor</span>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>
+</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>
+</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="c1"># Illustrative: register a new WIS2 subtopic with its own mapping file.</span>
+</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="nd">@register</span><span class="p">(</span><span class="s2">"wis2/surface-based-observations/ship"</span><span class="p">)</span>
+</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="k">class</span><span class="w"> </span><span class="nc">ShipIngestor</span><span class="p">(</span><span class="n">BufrIngestor</span><span class="p">):</span>
+</span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="__span-11-10"><a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="s2">"ship"</span><span class="p">,</span> <span class="s2">"ship.yaml"</span><span class="p">)</span>
+</span></code></pre></div>
+<p><strong>NCEP dump type</strong> — add a catalog entry to <code>configs/ncep_dump.yaml</code> and
+register an <code>ObsBuilderIngestor</code> that wraps a SPOC observation builder:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="c1"># src/geode/ingest/ingestors/ncep_dump.py</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="c1"># Illustrative: substitute the SPOC builder for your dump type.</span>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="nd">@register</span><span class="p">(</span><span class="s2">"ncep_dump/ssmis"</span><span class="p">)</span>
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="k">class</span><span class="w"> </span><span class="nc">SsmisIngestor</span><span class="p">(</span><span class="n">ObsBuilderIngestor</span><span class="p">):</span>
+</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>        <span class="kn">from</span><span class="w"> </span><span class="nn">spoc.dump.scripts.atmosphere.radiance_ssmis</span><span class="w"> </span><span class="kn">import</span> <span class="n">SsmisObsBuilder</span>
+</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>
+</span><span id="__span-12-8"><a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="s2">"ssmis"</span><span class="p">,</span> <span class="n">SsmisObsBuilder</span><span class="p">())</span>
+</span></code></pre></div>
+<p>For any other format, subclass <code>BaseIngestor</code> and implement
+<code>_process(file_path)</code> to return an <code>xarray.DataTree</code>, or a dictionary of them
+keyed by category. Every node with observations must use a <code>Location</code>
+dimension and include <code>MetaData/dateTime</code>, <code>MetaData/latitude</code>, and
+<code>MetaData/longitude</code>.</p>
+<p>Import the new module in <code>src/geode/ingest/ingestors/__init__.py</code> if it is a
+new file, and add tests that cover parsing, the data tree layout, and an
+ingest-then-<code>get</code> round trip. See <a href="../development/">Development</a>.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "search.suggest", "search.highlight", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

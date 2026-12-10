@@ -1,0 +1,1912 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Geospatial Earth Observation Data Engine">
+      
+      
+        <meta name="author" content="NOAA NWS OMD">
+      
+      
+        <link rel="canonical" href="https://noaa-emc.github.io/geode/configuration/">
+      
+      
+        <link rel="prev" href="../getting-started/">
+      
+      
+        <link rel="next" href="../ingesting-data/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Configuration - GEODE</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/_mkdocstrings.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#configuration" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="GEODE" class="md-header__button md-logo" aria-label="GEODE" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            GEODE
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Configuration
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/noaa-emc/geode" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    noaa-emc/geode
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../getting-started/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Getting Started
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="./" class="md-tabs__link">
+          
+  
+  
+  User Guide
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../development/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Development
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../api/" class="md-tabs__link">
+          
+  
+  
+  API Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="GEODE" class="md-nav__button md-logo" aria-label="GEODE" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    GEODE
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/noaa-emc/geode" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    noaa-emc/geode
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User Guide
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User Guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#where-geodeyaml-lives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where geode.yaml lives
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#geodeyaml-reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        geode.yaml reference
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="geode.yaml reference">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#complete-example" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Complete example
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#top-level" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Top level
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#data_lake" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        data_lake
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#wis2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        wis2
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ncep_dump" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ncep_dump
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#bufr_tank" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        bufr_tank
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#bufr" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        bufr
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ncep_dumpyaml-reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ncep_dump.yaml reference
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ncep_dump.yaml reference">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#top-level_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Top level
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#data_types-entries" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        data_types entries
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#example-resolved-paths" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example: resolved paths
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#inspect-the-schema-from-python" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Inspect the schema from Python
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ingesting-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ingesting Data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bufr-tanks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    BUFR Tanks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../accessing-data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Accessing Data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../filters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Filters
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../command-line/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Command Line
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../development/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Development
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/core/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Core API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data Access
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/filters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Filters
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/ingest/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ingest & Listeners
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#where-geodeyaml-lives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where geode.yaml lives
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#geodeyaml-reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        geode.yaml reference
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="geode.yaml reference">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#complete-example" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Complete example
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#top-level" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Top level
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#data_lake" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        data_lake
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#wis2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        wis2
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ncep_dump" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ncep_dump
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#bufr_tank" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        bufr_tank
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#bufr" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        bufr
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ncep_dumpyaml-reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ncep_dump.yaml reference
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="ncep_dump.yaml reference">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#top-level_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Top level
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#data_types-entries" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        data_types entries
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#example-resolved-paths" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example: resolved paths
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#inspect-the-schema-from-python" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Inspect the schema from Python
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h1>
+<p>GEODE is configured by two YAML files:</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Location</th>
+<th>Controls</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>geode.yaml</code></td>
+<td>Your user config directory (see below)</td>
+<td>Working directory, data lake, WIS2, NCEP dump root, BUFR tables</td>
+</tr>
+<tr>
+<td><code>ncep_dump.yaml</code></td>
+<td><code>configs/ncep_dump.yaml</code> in the repository</td>
+<td>Which NCEP dump types exist and where their files live</td>
+</tr>
+</tbody>
+</table>
+<p>Both files are validated strictly. A misspelled or unknown key raises a
+<code>ConfigError</code> that lists the fields that are allowed. A missing required key
+raises <code>ConfigError: Missing required field '&lt;name&gt;' in config</code>.</p>
+<h2 id="where-geodeyaml-lives">Where <code>geode.yaml</code> lives<a class="headerlink" href="#where-geodeyaml-lives" title="Permanent link">&para;</a></h2>
+<p>GEODE looks for <code>geode.yaml</code> in:</p>
+<ol>
+<li><code>$XDG_CONFIG_HOME/geode/geode.yaml</code>, if <code>XDG_CONFIG_HOME</code> is set.</li>
+<li>Otherwise <code>~/.config/geode/geode.yaml</code>.</li>
+</ol>
+<p>If the <code>geode</code> directory does not exist, GEODE creates it, copies
+<code>configs/geode.yaml</code> from the repository into it, prints a message, and exits
+with status 0 so you can edit the file. If the directory exists but the file
+does not, GEODE raises <code>FileNotFoundError</code>. If <code>root_dir</code> is empty, it raises
+<code>ValueError</code>.</p>
+<p>The configuration is loaded once, when a GEODE module that needs it is first
+imported. Restart Python to pick up changes.</p>
+<div class="admonition note">
+<p class="admonition-title">Tests use a different file</p>
+<p>When <code>pytest</code> is imported, GEODE reads <code>test/configs/geode.yaml</code> and
+<code>test/configs/ncep_dump.yaml</code> instead of the files above.</p>
+</div>
+<h2 id="geodeyaml-reference"><code>geode.yaml</code> reference<a class="headerlink" href="#geodeyaml-reference" title="Permanent link">&para;</a></h2>
+<h3 id="complete-example">Complete example<a class="headerlink" href="#complete-example" title="Permanent link">&para;</a></h3>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">root_dir</span><span class="p">:</span><span class="w"> </span><span class="s">"/lfs/h2/geode"</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nt">run_for_num_sec</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">180</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="nt">data_lake</span><span class="p">:</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">  </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="s">"icechunk"</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">  </span><span class="nt">base_dir</span><span class="p">:</span><span class="w"> </span><span class="s">"lake"</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="nt">wis2</span><span class="p">:</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">  </span><span class="nt">broker_address</span><span class="p">:</span><span class="w"> </span><span class="s">"wis2node.globaldata.nws.noaa.gov"</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">  </span><span class="nt">broker_port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">443</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">  </span><span class="nt">use_websockets</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">  </span><span class="nt">topic</span><span class="p">:</span><span class="w"> </span><span class="s">"origin/a/wis2/us-noaa-nws/data/core/weather/#"</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">  </span><span class="nt">download_dir</span><span class="p">:</span><span class="w"> </span><span class="s">"downloads"</span>
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="nt">ncep_dump</span><span class="p">:</span>
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="w">  </span><span class="nt">root_path</span><span class="p">:</span><span class="w"> </span><span class="s">"/lfs/h1/ops/prod/com/obsproc/v1.3"</span>
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>
+</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="nt">bufr_tank</span><span class="p">:</span>
+</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="w">  </span><span class="nt">root_path</span><span class="p">:</span><span class="w"> </span><span class="s">"/path/to/tanks"</span>
+</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>
+</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="nt">bufr</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">null</span>
+</span></code></pre></div>
+<p>The top-level keys <code>root_dir</code>, <code>data_lake</code>, <code>wis2</code>, <code>ncep_dump</code>, and <code>bufr</code>
+must all be present, even when you do not use that part of GEODE. <code>bufr</code> may
+be <code>null</code>. <code>bufr_tank</code> may be left out if you do not ingest BUFR tanks.</p>
+<h3 id="top-level">Top level<a class="headerlink" href="#top-level" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Required</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>root_dir</code></td>
+<td>path</td>
+<td>yes</td>
+<td>—</td>
+<td>GEODE's working directory. <code>~</code> is expanded and symlinks are resolved. Created if missing. <code>data_lake.base_dir</code> and <code>wis2.download_dir</code> are relative to it. Must not be empty.</td>
+</tr>
+<tr>
+<td><code>run_for_num_sec</code></td>
+<td>integer</td>
+<td>no</td>
+<td>none</td>
+<td>How long <code>geode ingest wis2_listener</code> runs, in seconds, before it disconnects and exits. See the warning below.</td>
+</tr>
+<tr>
+<td><code>data_lake</code></td>
+<td>mapping</td>
+<td>yes</td>
+<td>—</td>
+<td>Storage backend. See <a href="#data_lake"><code>data_lake</code></a>.</td>
+</tr>
+<tr>
+<td><code>wis2</code></td>
+<td>mapping</td>
+<td>yes</td>
+<td>—</td>
+<td>WIS2 listener settings. See <a href="#wis2"><code>wis2</code></a>.</td>
+</tr>
+<tr>
+<td><code>ncep_dump</code></td>
+<td>mapping</td>
+<td>yes</td>
+<td>—</td>
+<td>NCEP dump reader settings. See <a href="#ncep_dump"><code>ncep_dump</code></a>.</td>
+</tr>
+<tr>
+<td><code>bufr_tank</code></td>
+<td>mapping</td>
+<td>no</td>
+<td>none</td>
+<td>BUFR tank reader settings. See <a href="#bufr_tank"><code>bufr_tank</code></a>.</td>
+</tr>
+<tr>
+<td><code>bufr</code></td>
+<td>mapping or <code>null</code></td>
+<td>yes</td>
+<td>—</td>
+<td>BUFR decoding settings. See <a href="#bufr"><code>bufr</code></a>.</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition warning">
+<p class="admonition-title"><code>run_for_num_sec</code> is effectively required for the WIS2 listener</p>
+<p>The listener subscribes in a background thread and only waits while
+<code>run_for_num_sec</code> is set to a positive value. If it is unset or <code>0</code>,
+<code>geode ingest wis2_listener</code> returns at once and no messages are
+processed.</p>
+</div>
+<h3 id="data_lake"><code>data_lake</code><a class="headerlink" href="#data_lake" title="Permanent link">&para;</a></h3>
+<p><code>data_lake</code> selects the storage backend with its <code>type</code> key. The remaining
+keys depend on the type.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nt">data_lake</span><span class="p">:</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="s">"icechunk"</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span><span class="nt">base_dir</span><span class="p">:</span><span class="w"> </span><span class="s">"lake"</span>
+</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>type</code></td>
+<td>string</td>
+<td>yes</td>
+<td><code>icechunk</code>, <code>zarr</code>, or <code>netcdf</code>. Use <code>icechunk</code>.</td>
+</tr>
+<tr>
+<td><code>base_dir</code></td>
+<td>path</td>
+<td>yes</td>
+<td>Lake directory, relative to <code>root_dir</code>. An absolute path is used as is.</td>
+</tr>
+</tbody>
+</table>
+<p>With <code>type: icechunk</code>, each data type is stored as its own Icechunk
+repository at <code>&lt;root_dir&gt;/&lt;base_dir&gt;/&lt;data_type&gt;.icechunk</code>. Writes go through
+Icechunk transactions on the <code>main</code> branch. Appends must have the same groups
+and variables as the existing store, or they are rejected with
+<code>AppendSchemaError</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Only <code>icechunk</code> is supported end to end</p>
+<p>The <code>zarr</code> and <code>netcdf</code> types are accepted by the configuration, but
+their data managers do not implement <code>geode.get()</code>. Their <code>split_by</code>
+option is not applied yet. Use <code>icechunk</code> for any lake you want to read
+from.</p>
+<p>For reference, the configuration accepts these extra keys:</p>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Key</th>
+<th>Required</th>
+<th>Default</th>
+<th>Allowed values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>zarr</code></td>
+<td><code>chunk_size</code></td>
+<td>no</td>
+<td><code>5000</code></td>
+<td>integer (not used yet)</td>
+</tr>
+<tr>
+<td><code>zarr</code></td>
+<td><code>split_by</code></td>
+<td>no</td>
+<td><code>"none"</code></td>
+<td><code>year</code>, <code>month</code>, <code>day</code>, <code>none</code></td>
+</tr>
+<tr>
+<td><code>netcdf</code></td>
+<td><code>split_by</code></td>
+<td>yes</td>
+<td>—</td>
+<td><code>year</code>, <code>month</code>, <code>day</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3 id="wis2"><code>wis2</code><a class="headerlink" href="#wis2" title="Permanent link">&para;</a></h3>
+<p>Settings for <code>geode ingest wis2_listener</code>, which subscribes to a WIS2 Global
+Broker over MQTT and downloads the BUFR files it announces.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Required</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>broker_address</code></td>
+<td>string</td>
+<td>no</td>
+<td><code>wis2node.globaldata.nws.noaa.gov</code></td>
+<td>MQTT broker host name.</td>
+</tr>
+<tr>
+<td><code>broker_port</code></td>
+<td>integer</td>
+<td>no</td>
+<td><code>8883</code></td>
+<td>Broker port. Use <code>8883</code> for MQTT over TLS, <code>443</code> for secure WebSockets.</td>
+</tr>
+<tr>
+<td><code>use_websockets</code></td>
+<td>boolean</td>
+<td>no</td>
+<td><code>false</code></td>
+<td><code>true</code> connects with <code>wss://</code>, <code>false</code> with <code>ssl://</code>.</td>
+</tr>
+<tr>
+<td><code>topic</code></td>
+<td>string</td>
+<td>no</td>
+<td><code>origin/a/wis2/us-noaa-nws/data/core/weather/#</code></td>
+<td>MQTT topic to subscribe to. Must end in a wildcard such as <code>/#</code>.</td>
+</tr>
+<tr>
+<td><code>download_dir</code></td>
+<td>path</td>
+<td>yes</td>
+<td>—</td>
+<td>Where downloaded files are staged, relative to <code>root_dir</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>The listener connects as the public WIS2 user (<code>everyone:everyone</code>) and
+verifies TLS certificates. The template <code>configs/geode.yaml</code> uses port 443
+with WebSockets, which works through most firewalls.</p>
+<p>Files are downloaded to <code>&lt;root_dir&gt;/&lt;download_dir&gt;/&lt;category&gt;/&lt;subtopic&gt;/</code>.
+Each file is deleted after a matching ingestor processes it. A file with no
+matching ingestor is downloaded and left in place. See
+<a href="../ingesting-data/#supported-wis2-topics">Ingesting Data</a> for which topics
+are ingested.</p>
+<h3 id="ncep_dump"><code>ncep_dump</code><a class="headerlink" href="#ncep_dump" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>root_path</code></td>
+<td>string</td>
+<td>yes</td>
+<td>Root of the NCEP dump tree. Files are read from <code>&lt;root_path&gt;/gdas.YYYYMMDD/&lt;path_template&gt;</code> (see <a href="#ncep_dumpyaml-reference"><code>ncep_dump.yaml</code></a>). Used exactly as written: <code>~</code> is not expanded and it is not relative to <code>root_dir</code>. Set it to <code>""</code> if you do not ingest dump files.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="bufr_tank"><code>bufr_tank</code><a class="headerlink" href="#bufr_tank" title="Permanent link">&para;</a></h3>
+<p>Settings for <code>geode ingest bufr_tank_reader</code>. See <a href="../bufr-tanks/">BUFR Tanks</a> for how
+tanks are stored.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Required</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>root_path</code></td>
+<td>string</td>
+<td>yes</td>
+<td>—</td>
+<td>Directory containing the tanks, laid out as <code>YYYYMMDD/bAAA/xxBBB</code>.</td>
+</tr>
+<tr>
+<td><code>include_restricted</code></td>
+<td>boolean</td>
+<td>no</td>
+<td><code>false</code></td>
+<td>Allow tanks marked restricted in <code>table_a_mapping.yaml</code>.</td>
+</tr>
+<tr>
+<td><code>allow_unmapped</code></td>
+<td>boolean</td>
+<td>no</td>
+<td><code>false</code></td>
+<td>Allow tanks that are not in <code>table_a_mapping.yaml</code>, stored under the name <code>bAAA_xxBBB</code>.</td>
+</tr>
+<tr>
+<td><code>max_batch_bytes</code></td>
+<td>integer</td>
+<td>no</td>
+<td><code>134217728</code></td>
+<td>Decode files larger than this in batches of messages, to limit memory. <code>0</code> disables batching.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="bufr"><code>bufr</code><a class="headerlink" href="#bufr" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Required</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>table_path</code></td>
+<td>path</td>
+<td>no</td>
+<td>auto</td>
+<td>Directory of WMO/NCEP BUFR tables used by the BUFR ingestors. If unset, GEODE finds <code>gettab</code> on your <code>PATH</code> and uses <code>&lt;gettab dir&gt;/../tables</code>.</td>
+</tr>
+</tbody>
+</table>
+<p><code>bufr: null</code> is equivalent to an empty mapping and uses the automatic table
+lookup.</p>
+<p>The BUFR-to-data-tree mapping files used by the WIS2 ingestors (<code>synop.yaml</code>,
+<code>temp.yaml</code>) are read from <code>configs/bufr/</code> in the repository and are not
+configurable here.</p>
+<h2 id="ncep_dumpyaml-reference"><code>ncep_dump.yaml</code> reference<a class="headerlink" href="#ncep_dumpyaml-reference" title="Permanent link">&para;</a></h2>
+<p><code>configs/ncep_dump.yaml</code> lists the NCEP dump types that
+<code>geode ingest ncep_dump_reader</code> knows about and where their files are.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">hours</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"00"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"06"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"12"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"18"</span><span class="p p-Indicator">]</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nt">data_types</span><span class="p">:</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">atms</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span><span class="nt">path_template</span><span class="p">:</span><span class="w"> </span><span class="s">"{hour}/atmos/gdas.t{hour}z.atms.tm00.bufr_d"</span>
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">    </span><span class="nt">num_tasks</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">24</span>
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">    </span><span class="nt">batch_days</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">15</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">    </span><span class="nt">aux_file</span><span class="p">:</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"atms_beamwidth.txt"</span>
+</span></code></pre></div>
+<h3 id="top-level_1">Top level<a class="headerlink" href="#top-level_1" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Required</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>hours</code></td>
+<td>list of strings</td>
+<td>no</td>
+<td><code>["00", "06", "12", "18"]</code></td>
+<td>Analysis cycles to read each day. Each value is substituted for <code>{hour}</code> in <code>path_template</code>.</td>
+</tr>
+<tr>
+<td><code>data_types</code></td>
+<td>list</td>
+<td>yes</td>
+<td>—</td>
+<td>One entry per dump type. See below.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="data_types-entries"><code>data_types</code> entries<a class="headerlink" href="#data_types-entries" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Required</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>string</td>
+<td>yes</td>
+<td>—</td>
+<td>Dump identifier. This is the <code>dump_id</code> argument to <code>geode ingest ncep_dump_reader</code>, and it selects the ingestor registered as <code>ncep_dump/&lt;id&gt;</code>.</td>
+</tr>
+<tr>
+<td><code>path_template</code></td>
+<td>string</td>
+<td>yes</td>
+<td>—</td>
+<td>File path relative to <code>&lt;root_path&gt;/gdas.YYYYMMDD/</code>. <code>{hour}</code> is replaced with each value from <code>hours</code>.</td>
+</tr>
+<tr>
+<td><code>aux_file</code></td>
+<td>list of strings</td>
+<td>no</td>
+<td><code>[]</code></td>
+<td>Auxiliary files the ingestor needs. Each is copied from <code>src/spoc/dump/aux/</code> into the current working directory before ingest, unless already present.</td>
+</tr>
+<tr>
+<td><code>num_tasks</code></td>
+<td>integer</td>
+<td>no</td>
+<td><code>1</code></td>
+<td>Planned MPI task count for this type. Recorded for batch job setup; not read by the <code>geode</code> command.</td>
+</tr>
+<tr>
+<td><code>batch_days</code></td>
+<td>integer</td>
+<td>no</td>
+<td><code>1</code></td>
+<td>Planned days per batch job. Recorded for batch job setup; not read by the <code>geode</code> command.</td>
+</tr>
+<tr>
+<td><code>memory</code></td>
+<td>string</td>
+<td>no</td>
+<td>none</td>
+<td>Planned memory request, such as <code>128G</code>. Recorded for batch job setup; not read by the <code>geode</code> command.</td>
+</tr>
+</tbody>
+</table>
+<p>Each <code>path_template</code> may only use <code>{hour}</code>. Any other placeholder raises
+<code>KeyError</code> when files for that type are resolved.</p>
+<h3 id="example-resolved-paths">Example: resolved paths<a class="headerlink" href="#example-resolved-paths" title="Permanent link">&para;</a></h3>
+<p>With <code>root_path: /data/dump</code>, the <code>atms</code> entry above, and a run for
+2026-08-01, the reader looks for:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>/data/dump/gdas.20260801/00/atmos/gdas.t00z.atms.tm00.bufr_d
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>/data/dump/gdas.20260801/06/atmos/gdas.t06z.atms.tm00.bufr_d
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>/data/dump/gdas.20260801/12/atmos/gdas.t12z.atms.tm00.bufr_d
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>/data/dump/gdas.20260801/18/atmos/gdas.t18z.atms.tm00.bufr_d
+</span></code></pre></div>
+<h2 id="inspect-the-schema-from-python">Inspect the schema from Python<a class="headerlink" href="#inspect-the-schema-from-python" title="Permanent link">&para;</a></h2>
+<p>Both configuration classes can print their own schema, including defaults
+and nested choices:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>python<span class="w"> </span>-m<span class="w"> </span>geode.configs.geode_config
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>python<span class="w"> </span>-m<span class="w"> </span>geode.configs.ncep_dump_config
+</span></code></pre></div>
+<p>The loaded settings are available as module-level singletons:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">geode.configs.geode_config</span><span class="w"> </span><span class="kn">import</span> <span class="n">geode_config</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="nb">print</span><span class="p">(</span><span class="n">geode_config</span><span class="o">.</span><span class="n">root_dir</span><span class="p">)</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="nb">print</span><span class="p">(</span><span class="n">geode_config</span><span class="o">.</span><span class="n">data_lake</span><span class="o">.</span><span class="n">type</span><span class="p">,</span> <span class="n">geode_config</span><span class="o">.</span><span class="n">data_lake</span><span class="o">.</span><span class="n">full_base_path</span><span class="p">)</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="nb">print</span><span class="p">(</span><span class="n">geode_config</span><span class="o">.</span><span class="n">to_dict</span><span class="p">())</span>
+</span></code></pre></div>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "search.suggest", "search.highlight", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
