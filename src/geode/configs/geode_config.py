@@ -124,6 +124,9 @@ class BufrTankConfig(ConfigBase):
     # bufr-query can use up to about 350x the batch size (ABI clear-sky radiances), so
     # 128 MB keeps the worst tank near 44 GB.
     max_batch_bytes = Optional(IntField(), default=128 * 1024**2)
+    # Decode this many batches at once in worker processes; stores are still written
+    # one batch at a time, in order. Each worker needs the memory of one batch.
+    decode_workers = Optional(IntField(), default=1)
 
     def get_file_path(self, tank_id: str, day: datetime) -> str:
         return os.path.join(self.root_path, day.strftime("%Y%m%d"), tank_id)

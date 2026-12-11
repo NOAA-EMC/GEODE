@@ -157,6 +157,7 @@ tanks are stored.
 | `include_restricted` | boolean | no       | `false`     | Allow tanks marked restricted in `table_a_mapping.yaml`. |
 | `allow_unmapped`     | boolean | no       | `false`     | Allow tanks that are not in `table_a_mapping.yaml`, stored under the name `bAAA_xxBBB`. |
 | `max_batch_bytes`    | integer | no       | `134217728` | Decode files larger than this in batches of messages, to limit memory. `0` disables batching. |
+| `decode_workers`     | integer | no       | `1`         | Decode this many batches at once, in separate processes. Batches are still stored one at a time and in order. Memory grows with each worker; see [BUFR Tanks](bufr-tanks.md#decoding-in-parallel). |
 
 ### `bufr`
 
