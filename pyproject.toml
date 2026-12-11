@@ -15,6 +15,7 @@ dependencies = [
 	"pywis-pubsub>=0.12.0",
 	"PyYAML",
 	"requests>=2.32.3",
+	"scipy",
 	"SQLAlchemy",
 	"wxflow>=0.2.0",
 	"xarray>=2025.8.0",

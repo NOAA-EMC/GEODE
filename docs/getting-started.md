@@ -54,12 +54,14 @@ Either command installs the `geode` command-line entry point.
 | `PyYAML` | any | Configuration files |
 | `pywis-pubsub` | ≥ 0.12.0 | WIS2 MQTT client |
 | `requests` | ≥ 2.32.3 | WIS2 file downloads |
+| `scipy` | any | Distance clustering for the `thinning` and `superobbing` filters |
 | `wxflow` | ≥ 0.2.0 | Workflow utilities |
 | `SQLAlchemy` | any | Reserved for the future catalog database |
 
 Development extras (`.[dev]`): `pytest`, `pytest-cov`, `ruff`.
 
-The `thinning` and `superobbing` filters use `scipy` if it is installed.
+Distance mode of the `thinning` and `superobbing` filters uses SciPy's k-d tree. In an
+environment without SciPy it falls back to a slower pure-Python search with the same result.
 
 ### Dependencies for ingest
 
