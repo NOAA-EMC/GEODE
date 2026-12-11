@@ -170,3 +170,33 @@ encoder:
 
     assert "Channel" in dropped.to_dataset().variables
     assert "CloudLayer" not in dropped.to_dataset().variables
+
+
+def test_a_dimension_shorter_than_declared_is_padded(tmp_path):
+    mapping = tmp_path / "b000_xx100.yaml"
+    mapping.write_text(MAPPING)
+    amount = xr.DataArray(
+        np.array([[1], [IntFill]], dtype="int32"), dims=(LocationKey, "CloudLayer")
+    )
+    amount.encoding["_FillValue"] = IntFill
+    tree = xr.DataTree.from_dict(
+        {
+            "/": xr.Dataset(coords={LocationKey: np.arange(2)}),
+            "/ObsValue": xr.Dataset(
+                {
+                    "cloudAmount": amount,
+                    "cloudCover": ((LocationKey, "CloudLayer"), [[0.5], [np.nan]]),
+                }
+            ),
+        }
+    )
+
+    restored = restore_declared_dimensions(tree, str(mapping))
+
+    padded = restored["ObsValue/cloudAmount"]
+    assert padded.shape == (2, 4)
+    assert padded.values[0, 0] == 1
+    assert (padded.values[:, 1:] == IntFill).all()
+    assert padded.encoding["_FillValue"] == IntFill
+    cover = restored["ObsValue/cloudCover"].values
+    assert cover[0, 0] == 0.5 and np.isnan(cover[:, 1:]).all()

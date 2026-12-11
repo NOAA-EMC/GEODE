@@ -59,9 +59,9 @@ one it is twice the largest count seen in sample data (SPOC's
 the same N. Elements past N are not stored, and numbered variables have the same kind of
 limit.
 
-bufr-query leaves a dimension out of a file whose data does not have its sequence,
-including a placeholder dimension (see below). The ingestor restores it at its size N,
-all missing, so the file still matches the store. A dimension size that does not match
+In a file whose data does not have a sequence, bufr-query gives its dimension size 1,
+and it leaves a placeholder dimension (see below) out altogether. The ingestor pads or
+restores it to its size N with missing values, so the file still matches the store. A dimension size that does not match
 the store raises `DimensionSizeError`.
 
 Dimensions without a `source` get a coordinate of zeros from bufr-query, which the

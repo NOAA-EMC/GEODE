@@ -20,7 +20,7 @@ import re
 import sys
 import tempfile
 from collections.abc import Callable, Iterator
-from typing import BinaryIO
+from typing import Any, BinaryIO
 
 import bufr
 import numpy as np
@@ -330,14 +330,40 @@ def drop_index_coordinates(tree: xr.DataTree, yaml_path: str) -> xr.DataTree:
     return _rebuild(tree, datasets) if changed else tree
 
 
-def restore_declared_dimensions(tree: xr.DataTree, yaml_path: str) -> xr.DataTree:
-    """Give back dimensions that bufr-query left out of the decoded data.
+def _missing_value(variable: xr.DataArray) -> Any:
+    """Return the value that marks a missing element of a variable."""
+    fill = variable.encoding.get("_FillValue", variable.attrs.get("_FillValue"))
+    if fill is not None:
+        return fill
+    kind = variable.dtype.kind
+    if kind == "f":
+        return np.nan
+    if kind in "iu":
+        return np.iinfo(variable.dtype).max
+    if kind == "M":
+        return np.datetime64("NaT")
+    return ""
 
-    bufr-query leaves out a dimension when its sequence is not in the data, such as a
-    placeholder for a sequence that only other tanks in the dataset have, or a file
-    without that sequence. Every file must give a dimension the same size to append to
-    the same store, so it is restored at its declared size. The values are all missing,
-    so each one is repeated along the restored dimension.
+
+def _pad_to(variable: xr.DataArray, sizes: dict[str, int]) -> xr.DataArray:
+    """Pad dimensions of a variable to the given sizes with its missing value."""
+    shape = tuple(sizes.get(d, n) for d, n in variable.sizes.items())
+    values = np.full(shape, _missing_value(variable), dtype=variable.dtype)
+    values[tuple(slice(0, n) for n in variable.shape)] = variable.values
+    padded = xr.DataArray(values, dims=variable.dims, attrs=dict(variable.attrs))
+    padded.encoding = dict(variable.encoding)
+    return padded
+
+
+def restore_declared_dimensions(tree: xr.DataTree, yaml_path: str) -> xr.DataTree:
+    """Give every declared dimension its declared size.
+
+    bufr-query leaves out a dimension when its sequence is on a path no subset has, such
+    as a placeholder for a sequence that only other tanks in the dataset have, and gives
+    it size 1 in a file whose data does not have the sequence. Every file must give a
+    dimension the same size to append to the same store. A dimension left out is added
+    with each (missing) value repeated along it, and one that is too short is padded
+    with the variable's missing value.
     """
     declared = declared_dimensions(yaml_path)
     if not declared:
@@ -347,19 +373,36 @@ def restore_declared_dimensions(tree: xr.DataTree, yaml_path: str) -> xr.DataTre
     for node in tree.subtree:
         dataset = node.to_dataset(inherit=False)
         group = node.path.strip("/")
-        for name, variable in list(dataset.data_vars.items()):
+        updates = {}
+        for name, variable in dataset.data_vars.items():
             dims = declared.get(f"{group}/{name}" if group else str(name), ())
-            missing = {d: n for d, n in dims if d not in variable.dims}
-            if not missing or LocationKey not in variable.dims:
+            if not dims or LocationKey not in variable.dims:
                 continue
-            order = [
-                LocationKey,
-                *(d for d, _ in dims),
-                *(d for d in variable.dims if d != LocationKey and d not in dict(dims)),
-            ]
-            wider = variable.expand_dims(missing).transpose(*order).copy()
-            wider.encoding = dict(variable.encoding)
-            dataset = dataset.drop_vars(name).assign({name: wider})
+            missing = {d: n for d, n in dims if d not in variable.dims}
+            short = {
+                d: n for d, n in dims if d in variable.dims and variable.sizes[d] < n
+            }
+            if not missing and not short:
+                continue
+            wider = variable
+            if missing:
+                order = [
+                    LocationKey,
+                    *(d for d, _ in dims),
+                    *(
+                        d
+                        for d in variable.dims
+                        if d != LocationKey and d not in dict(dims)
+                    ),
+                ]
+                wider = variable.expand_dims(missing).transpose(*order).copy()
+                wider.encoding = dict(variable.encoding)
+            if short:
+                wider = _pad_to(wider, short)
+            updates[name] = wider
+        if updates:
+            # All at once: variables sharing a dimension must change size together
+            dataset = dataset.drop_vars(list(updates)).assign(updates)
             changed = True
         datasets[node.path] = dataset
     return _rebuild(tree, datasets) if changed else tree
@@ -611,8 +654,9 @@ class MappedBufrTankIngestor(BufrTankIngestor):
             tree.close()
 
         def tidy(tree: xr.DataTree) -> xr.DataTree:
-            tree = restore_declared_dimensions(tree, self.bufr_yaml)
-            return drop_index_coordinates(tree, self.bufr_yaml)
+            # Coordinates first: they have the size bufr-query gave the dimension
+            tree = drop_index_coordinates(tree, self.bufr_yaml)
+            return restore_declared_dimensions(tree, self.bufr_yaml)
 
         if isinstance(decoded, dict):
             decoded = {k: tidy(t) for k, t in decoded.items()}
