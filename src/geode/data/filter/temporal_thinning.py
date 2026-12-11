@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 import xarray as xr
 
-from geode.data.filter.base import AndFilter
+from geode.data.filter.base import TransformFilter
 from geode.data.filter.factory import register_filter
 from geode.data.keys import LocationKey, TimeKey
 
@@ -88,7 +88,7 @@ def _group_positions(
 
 
 @register_filter("temporal_thinning")
-class TemporalThinningFilter(AndFilter):
+class TemporalThinningFilter(TransformFilter):
     """Subsamples observations along the Location dimension by time interval or spacing.
 
     Supports optional `group_by` (e.g., station ID) for independent per-group thinning

@@ -3,13 +3,13 @@ from collections.abc import Sequence
 import numpy as np
 import xarray as xr
 
-from geode.data.filter.base import AndFilter
+from geode.data.filter.base import MetaDataFilter
 from geode.data.filter.factory import register_filter
 from geode.data.keys import ChannelKey
 
 
 @register_filter("channels")
-class ChannelFilter(AndFilter):
+class ChannelFilter(MetaDataFilter):
     preserves_index = True
 
     def __init__(self, arg: Sequence[int]):

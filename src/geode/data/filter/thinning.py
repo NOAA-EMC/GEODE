@@ -5,7 +5,7 @@ from typing import Any
 import numpy as np
 import xarray as xr
 
-from geode.data.filter.base import AndFilter
+from geode.data.filter.base import TransformFilter
 from geode.data.filter.distance_utils import (
     cluster_by_distance_flat,
     compute_reduced_grid_cells,
@@ -18,7 +18,7 @@ from geode.data.keys import LatitudeKey, LocationKey, LongitudeKey
 
 
 @register_filter("thinning")
-class ThinningFilter(AndFilter):
+class ThinningFilter(TransformFilter):
     """Subsamples observations along the Location dimension using grid or distance."""
 
     def __init__(self, arg: dict[str, Any]):

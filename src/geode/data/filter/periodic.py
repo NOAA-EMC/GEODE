@@ -3,7 +3,7 @@ from typing import Any
 import numpy as np
 import xarray as xr
 
-from geode.data.filter.base import AndFilter
+from geode.data.filter.base import TemporalFilter
 from geode.data.filter.factory import register_filter
 from geode.data.keys import LocationKey, TimeKey
 
@@ -12,11 +12,11 @@ WindowKey = "window"
 
 
 @register_filter("periodic")
-class PeriodicFilter(AndFilter):
+class PeriodicFilter(TemporalFilter):
     def __init__(self, arg: dict[str, Any]):
         super().__init__(arg)
 
-    def apply(self, dt: xr.DataTree) -> xr.DataTree:
+    def make_mask(self, dt: xr.DataTree) -> xr.DataArray:
         if dt[TimeKey].sizes[LocationKey] == 0:
             return dt
 
@@ -34,7 +34,7 @@ class PeriodicFilter(AndFilter):
             mask |= (times >= current_time) & (times <= (current_time + window))
             current_time += period
 
-        return dt.map_over_datasets(lambda ds: ds.isel({LocationKey: mask}))
+        return xr.DataArray(mask)
 
     @classmethod
     def _decode_time(cls, time: np.datetime64 | float | str) -> np.timedelta64:

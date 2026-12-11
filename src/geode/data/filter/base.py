@@ -34,11 +34,40 @@ class FilterBase:
         warnings.warn(f"{cls.__name__}: {msg}")
 
 
-class AndFilter(FilterBase):
+class MetaDataFilter(FilterBase):
     def apply(self, dt: xr.DataTree) -> xr.DataTree:
         raise NotImplementedError()
 
 
-class OrFilter(FilterBase):
+class IndexFilter(FilterBase):
+    def apply(self, dt: xr.DataTree) -> xr.DataTree:
+        raise NotImplementedError()
+
+
+class TemporalFilter(FilterBase):
     def make_mask(self, dt: xr.DataTree) -> xr.DataArray:
         raise NotImplementedError()
+
+
+class GeographicFilter(FilterBase):
+    def make_mask(self, dt: xr.DataTree) -> xr.DataArray:
+        raise NotImplementedError()
+
+
+class TransformFilter(FilterBase):
+    def apply(self, dt: xr.DataTree) -> xr.DataTree:
+        raise NotImplementedError()
+
+
+
+class FilterOperation:
+    pass
+
+
+class OrOperation(FilterOperation):
+    pass
+
+
+class AndOperation(FilterOperation):
+    pass
+

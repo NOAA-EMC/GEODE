@@ -7,13 +7,13 @@ import xarray as xr
 from shapely.geometry import shape
 from shapely.geometry.base import BaseGeometry
 
-from geode.data.filter.base import OrFilter
+from geode.data.filter.base import GeographicFilter
 from geode.data.filter.factory import register_filter
 from geode.data.keys import LatitudeKey, LongitudeKey
 
 
 @register_filter("geojson")
-class GeoJsonFilter(OrFilter):
+class GeoJsonFilter(GeographicFilter):
     def __init__(self, arg: dict[str, Any] | str):
         super().__init__(arg)
 

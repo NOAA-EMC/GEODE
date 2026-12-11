@@ -2,13 +2,13 @@ from typing import Any
 
 import xarray as xr
 
-from geode.data.filter.base import OrFilter
+from geode.data.filter.base import GeographicFilter
 from geode.data.filter.factory import register_filter
 from geode.data.keys import LatitudeKey, LongitudeKey
 
 
 @register_filter("bounding_box")
-class BoundingBoxFilter(OrFilter):
+class BoundingBoxFilter(GeographicFilter):
     def __init__(self, arg: dict[str, Any]):
         super().__init__(arg)
 

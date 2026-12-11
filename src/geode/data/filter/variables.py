@@ -3,7 +3,7 @@ from collections.abc import Sequence
 
 import xarray as xr
 
-from geode.data.filter.base import AndFilter
+from geode.data.filter.base import MetaDataFilter
 from geode.data.filter.factory import register_filter
 from geode.data.keys import (
     ChannelKey,
@@ -17,7 +17,7 @@ from geode.data.keys import (
 
 
 @register_filter("variables")
-class VariableFilter(AndFilter):
+class VariableFilter(MetaDataFilter):
     preserves_index = True
 
     def __init__(self, arg: Sequence[str]):

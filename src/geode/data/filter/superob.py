@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import xarray as xr
 
-from geode.data.filter.base import AndFilter
+from geode.data.filter.base import TransformFilter
 from geode.data.filter.distance_utils import (
     cluster_by_distance_flat,
     compute_reduced_grid_cells,
@@ -33,7 +33,7 @@ class _ClusterIndices:
 
 
 @register_filter("superobbing")
-class SuperobbingFilter(AndFilter):
+class SuperobbingFilter(TransformFilter):
     """Aggregates nearby observations along the Location dimension into superobs."""
 
     def __init__(self, arg: dict[str, Any]):

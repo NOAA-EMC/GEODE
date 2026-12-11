@@ -3,7 +3,7 @@ from typing import Any
 import numpy as np
 import xarray as xr
 
-from geode.data.filter.base import AndFilter
+from geode.data.filter.base import IndexFilter
 from geode.data.filter.factory import register_filter
 from geode.data.keys import LocationKey, SortedTimeKey, TimeIndexKey
 
@@ -12,7 +12,7 @@ EndTimeKey = "end_time"
 
 
 @register_filter("time_window")
-class TimeWindowFilter(AndFilter):
+class TimeWindowFilter(IndexFilter):
     uses_index = True
     preserves_index = True
 

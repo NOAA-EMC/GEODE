@@ -3,7 +3,7 @@ from typing import Any
 import numpy as np
 import xarray as xr
 
-from geode.data.filter.base import AndFilter
+from geode.data.filter.base import TemporalFilter
 from geode.data.filter.factory import register_filter
 from geode.data.keys import LocationKey, ReceiptTimeKey
 
@@ -12,11 +12,11 @@ EndTimeKey = "end_time"
 
 
 @register_filter("receipt_time")
-class ReceiptTimeFilter(AndFilter):
+class ReceiptTimeFilter(TemporalFilter):
     def __init__(self, arg: dict[str, Any]):
         super().__init__(arg)
 
-    def apply(self, dt: xr.DataTree) -> xr.DataTree:
+    def make_mask(self, dt: xr.DataTree) -> xr.DataArray:
         # Receipt times are not guaranteed to be sorted (e.g. backfilled
         # ingests), so select with a mask over the [start, end) window.
         receipt_times = dt[ReceiptTimeKey].values
@@ -24,10 +24,7 @@ class ReceiptTimeFilter(AndFilter):
             receipt_times < self.arg[EndTimeKey]
         )
 
-        if np.all(mask):
-            return dt
-
-        return dt.isel({LocationKey: mask})
+        return mask
 
     @classmethod
     def _validate(cls, arg: dict[str, Any]) -> None:

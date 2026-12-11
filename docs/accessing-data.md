@@ -69,8 +69,6 @@ Group: /
 │   Dimensions:  (Location: 182340, Channel: 22)
 │   Coordinates:
 │     * Channel  (Channel) int32 1 2 3 ... 22
-│   Attributes:
-│       is_sorted: True
 ├── Group: /MetaData
 │       dateTime, latitude, longitude, satelliteIdentifier, ...
 └── Group: /ObsValue
@@ -84,9 +82,6 @@ Group: /
 - **`MetaData/dateTime`**, **`MetaData/latitude`**, and
   **`MetaData/longitude`** are always present. They are needed for time and
   spatial filtering.
-- The root attribute **`is_sorted`** is `True` when the data is stored in time
-  order. GEODE then uses a binary search for the time window instead of
-  scanning every timestamp.
 
 Groups and variable names depend on the data type. Print the result, or call
 `geode.get` with a short window, to see what a data type contains.
