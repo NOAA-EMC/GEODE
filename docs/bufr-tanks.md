@@ -41,17 +41,31 @@ would break that, so each repeated sequence in a tank is stored in one of these 
 | Sequence | Stored as |
 |---|---|
 | One vertical or long variable-length sequence | One row per element, using `group_by_variable`. Rows with no values are removed |
-| Channels, and fixed sequences of 20 or more elements | A dimension |
+| Channels | A dimension |
+| Other repeated sequences, such as cloud layers or wind periods | A dimension of fixed size, such as `cloudAmount(Location, CloudLayer)` |
 | A fixed sequence nested inside a fixed sequence | One dimension per parent element, such as `Avhrchn1` to `Avhrchn7` |
-| Short lists, such as cloud layers | Numbered variables, such as `cloudAmount1`, `cloudAmount2` |
+| Short lists in a dataset with a tank grouped by levels | Numbered variables, such as `cloudAmount1`, `cloudAmount2` |
 | Single-value sequences, such as receipt time and bulletin | The first element |
 | Raw report text, for tanks without levels | Joined into `MetaData/rawReport` |
 | Raw report text, for tanks with levels | Not stored |
 | Source file names | Not stored |
 
-Numbered variables use the fixed count from the BUFR table when there is one. Otherwise
-the limit comes from SPOC's `tank/aux/bufr_tank_sequence_sizes.yaml`, which is based on sample
-data, and any elements beyond the limit are not stored.
+A dimension of fixed size is read with a `{1-N}` filter on its path and on every query
+inside it, such as `*/CLDSQ1{1-14}/CLAM`. bufr-query then gives it exactly N elements in
+every file: shorter sequences are padded with missing values and longer ones are cut at
+N. N is the count from the BUFR table for a fixed-length sequence. For a variable-length
+one it is twice the largest count seen in sample data (SPOC's
+`tank/aux/bufr_tank_sequence_sizes.yaml`), and at least 4. Every tank in a dataset uses
+the same N. Elements past N are not stored, and numbered variables have the same kind of
+limit.
+
+bufr-query leaves a dimension out of a file whose data does not have its sequence,
+including a placeholder dimension (see below). The ingestor restores it at its size N,
+all missing, so the file still matches the store. A dimension size that does not match
+the store raises `DimensionSizeError`.
+
+Dimensions without a `source` get a coordinate of zeros from bufr-query, which the
+ingestor drops.
 
 Other details worth knowing:
 
@@ -78,7 +92,9 @@ the variables that were not written would stop growing and rows would no longer 
 
 So every tank in a dataset gets the same variables. A variable that a tank does not have
 is mapped to a mnemonic no subset contains, `ABSENT`, which reads as all missing. These
-are labelled with a comment in the YAML.
+are labelled with a comment in the YAML. A variable on a dimension the tank does not have
+gets a placeholder dimension on a path no subset contains, such as
+`*/ABSENT2{1-14}/ABSENT`, with the same size as in the other tanks.
 
 ## Adding or regenerating mappings
 

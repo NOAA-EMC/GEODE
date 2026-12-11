@@ -35,6 +35,8 @@ consumer ──(file path)──> ingestor ──(DataTree)──> data manager 
   or `AppendSchemaError` is raised before writing. Entirely omitted stored
   groups are not checked; callers must include all observation groups to
   keep their `Location` dimensions aligned.
+- **Dimension sizes.** Every dimension other than `Location` must have the
+  same size as in the store, or `DimensionSizeError` is raised before writing.
 - **Complete dimensions.** A data tree whose variables have unnamed (`dim_N`)
   dimensions is skipped with
   `[SKIP] Skipping category '<name>' - missing dimension data.`

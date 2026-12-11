@@ -76,12 +76,16 @@ class AppendSchemaError(ValueError):
     """Raised when data to append does not have the variables already stored."""
 
 
+class DimensionSizeError(AppendSchemaError):
+    """Raised when data to append has a dimension other than Location of another size."""
+
+
 def _check_append_schema(store: Any, data_tree: xr.DataTree, data_type: str) -> None:
     """Reject an append whose variables differ from what is stored.
 
     Appending along Location only extends the variables being written, so a variable
-    missing from the new data stops growing and rows no longer line up. Check every
-    group before writing any of them.
+    missing from the new data stops growing and rows no longer line up. Every other
+    dimension must keep its size. Check every group before writing any of them.
     """
     root = zarr.open_group(store, mode="r")
     for node in data_tree.subtree:
@@ -104,6 +108,19 @@ def _check_append_schema(store: Any, data_tree: xr.DataTree, data_type: str) -> 
                 f"the store. Missing from new data: {sorted(stored - incoming)}. "
                 f"Not in store: {sorted(incoming - stored)}"
             )
+
+        for name, array in stored_group.arrays():
+            stored_sizes = dict(
+                zip(array.metadata.dimension_names or (), array.shape, strict=False)
+            )
+            for dim, size in dataset[name].sizes.items():
+                if dim == LocationKey or stored_sizes.get(dim, size) == size:
+                    continue
+                raise DimensionSizeError(
+                    f"Cannot append to '{data_type}': dimension '{dim}' of "
+                    f"'{group}/{name}' has size {size} in the new data but "
+                    f"{stored_sizes[dim]} in the store"
+                )
 
 
 def _has_data(repo: ic.Repository) -> bool:

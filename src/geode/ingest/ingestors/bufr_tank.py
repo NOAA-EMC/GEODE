@@ -10,6 +10,7 @@ TODO(step 5): attach BufrTankInfo metadata (category, subtype, format, restricte
   to each observation before storing.
 """
 
+import functools
 import gc
 import glob
 import importlib.util
@@ -257,6 +258,113 @@ def store_large_integers_as_float(
     return result
 
 
+def _dimension_size(path: str) -> int:
+    """Return N for a dimension path read with a ``{1-N}`` filter, else 1."""
+    match = re.search(r"\{1-(\d+)\}$", path)
+    return int(match.group(1)) if match else 1
+
+
+@functools.lru_cache(maxsize=64)
+def declared_dimensions(yaml_path: str) -> dict[str, tuple[tuple[str, int], ...]]:
+    """Return encoder name -> (dimension, size) for each dimension its query is inside.
+
+    Sizes come from the ``{1-N}`` filter on the dimension's path; a dimension without one
+    has size 1.
+    """
+    with open(yaml_path) as yaml_file:
+        config = yaml.safe_load(yaml_file)
+    dims = [
+        (d["path"], d["name"])
+        for d in config["encoder"].get("dimensions") or []
+        if isinstance(d.get("path"), str)
+    ]
+    variables = config["bufr"]["variables"]
+    declared = {}
+    for entry in config["encoder"]["variables"]:
+        query = variables.get(entry["source"].split("/")[-1], {}).get("query")
+        if not query:
+            continue
+        inside = sorted(
+            ((p, n) for p, n in dims if query.startswith(p + "/")),
+            key=lambda d: len(d[0]),
+        )
+        if inside:
+            declared[entry["name"]] = tuple((n, _dimension_size(p)) for p, n in inside)
+    return declared
+
+
+@functools.lru_cache(maxsize=64)
+def index_dimensions(yaml_path: str) -> frozenset[str]:
+    """Return the mapping's dimensions that have no ``source`` for their coordinate."""
+    with open(yaml_path) as yaml_file:
+        config = yaml.safe_load(yaml_file)
+    return frozenset(
+        d["name"]
+        for d in config["encoder"].get("dimensions") or []
+        if "source" not in d
+    )
+
+
+def _rebuild(tree: xr.DataTree, datasets: dict[str, xr.Dataset]) -> xr.DataTree:
+    rebuilt = xr.DataTree.from_dict(datasets)
+    rebuilt.attrs = dict(tree.attrs)
+    return rebuilt
+
+
+def drop_index_coordinates(tree: xr.DataTree, yaml_path: str) -> xr.DataTree:
+    """Drop the coordinates bufr-query writes for dimensions without a ``source``.
+
+    They hold only zeros. A tank whose sequence is a placeholder does not get one, so
+    keeping them would give tanks in the same dataset different variables.
+    """
+    names = index_dimensions(yaml_path)
+    datasets = {}
+    changed = False
+    for node in tree.subtree:
+        dataset = node.to_dataset(inherit=False)
+        drop = [n for n in names if n in dataset.variables and dataset[n].dims == (n,)]
+        if drop:
+            dataset = dataset.drop_vars(drop)
+            changed = True
+        datasets[node.path] = dataset
+    return _rebuild(tree, datasets) if changed else tree
+
+
+def restore_declared_dimensions(tree: xr.DataTree, yaml_path: str) -> xr.DataTree:
+    """Give back dimensions that bufr-query left out of the decoded data.
+
+    bufr-query leaves out a dimension when its sequence is not in the data, such as a
+    placeholder for a sequence that only other tanks in the dataset have, or a file
+    without that sequence. Every file must give a dimension the same size to append to
+    the same store, so it is restored at its declared size. The values are all missing,
+    so each one is repeated along the restored dimension.
+    """
+    declared = declared_dimensions(yaml_path)
+    if not declared:
+        return tree
+    datasets = {}
+    changed = False
+    for node in tree.subtree:
+        dataset = node.to_dataset(inherit=False)
+        group = node.path.strip("/")
+        for name, variable in list(dataset.data_vars.items()):
+            dims = declared.get(f"{group}/{name}" if group else str(name), ())
+            missing = {d: n for d, n in dims if d not in variable.dims}
+            if not missing or LocationKey not in variable.dims:
+                continue
+            order = [
+                LocationKey,
+                *(d for d, _ in dims),
+                *(d for d in variable.dims if d != LocationKey and d not in dict(dims)),
+            ]
+            wider = variable.expand_dims(missing).transpose(*order).copy()
+            wider.encoding = dict(variable.encoding)
+            dataset = dataset.drop_vars(name).assign({name: wider})
+            changed = True
+        datasets[node.path] = dataset
+    return _rebuild(tree, datasets) if changed else tree
+
+
 def finalize_tree(
     tree: xr.DataTree, level_names: list[str], reports: int | None = None
 ) -> xr.DataTree | None:
@@ -501,6 +609,15 @@ class MappedBufrTankIngestor(BufrTankIngestor):
         for tree in decoded.values() if isinstance(decoded, dict) else [decoded]:
             tree.load()
             tree.close()
+
+        def tidy(tree: xr.DataTree) -> xr.DataTree:
+            tree = restore_declared_dimensions(tree, self.bufr_yaml)
+            return drop_index_coordinates(tree, self.bufr_yaml)
+
+        if isinstance(decoded, dict):
+            decoded = {k: tidy(t) for k, t in decoded.items()}
+        else:
+            decoded = tidy(decoded)
         level_names = level_variables(self.bufr_yaml)
 
         # With one mapping, a report with nothing in the grouped sequence must keep a row
