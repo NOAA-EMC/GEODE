@@ -10,10 +10,14 @@ TODO(step 5): attach BufrTankInfo metadata (category, subtype, format, restricte
   to each observation before storing.
 """
 
+import collections
+import concurrent.futures
+import contextlib
 import gc
 import glob
 import importlib.util
 import logging
+import multiprocessing
 import os
 import re
 import sys
@@ -364,12 +368,16 @@ def _write_batch(handle: BinaryIO, messages: list[tuple[int, int]], path: str) -
             batch.write(handle.read(length))
 
 
-def iter_message_batches(file_path: str, max_bytes: int) -> Iterator[str]:
+def iter_message_batches(
+    file_path: str, max_bytes: int, work_dir: str | None = None
+) -> Iterator[str]:
     """Yield paths of files holding up to ``max_bytes`` of a tank's data messages.
 
     Every batch starts with the DX table messages seen so far, so each can be decoded
-    on its own. Each batch is deleted once the caller moves on to the next one. A file
-    at or below the limit is yielded as is.
+    on its own. Without ``work_dir``, each batch is deleted once the caller moves on to
+    the next one. With it, each batch is a separate file in ``work_dir`` for the caller
+    to delete, so several can be decoded at once. A file at or below the limit is
+    yielded as is.
     """
     if max_bytes <= 0 or os.path.getsize(file_path) <= max_bytes:
         yield file_path
@@ -377,9 +385,20 @@ def iter_message_batches(file_path: str, max_bytes: int) -> Iterator[str]:
 
     with (
         open(file_path, "rb") as handle,
-        tempfile.TemporaryDirectory(prefix="bufr_tank_") as work_dir,
+        contextlib.nullcontext(work_dir)
+        if work_dir
+        else tempfile.TemporaryDirectory(prefix="bufr_tank_") as batch_dir,
     ):
-        path = os.path.join(work_dir, "batch")
+        count = 0
+
+        def write(messages: list[tuple[int, int]]) -> str:
+            nonlocal count
+            count += 1
+            name = f"batch{count:05d}" if work_dir else "batch"
+            path = os.path.join(batch_dir, name)
+            _write_batch(handle, messages, path)
+            return path
+
         tables: list[tuple[int, int]] = []
         current: list[tuple[int, int]] = []
         size = 0
@@ -389,15 +408,13 @@ def iter_message_batches(file_path: str, max_bytes: int) -> Iterator[str]:
                 current.append((offset, length))
                 continue
             if size + length > max_bytes and size > 0:
-                _write_batch(handle, current, path)
-                yield path
+                yield write(current)
                 current = list(tables)
                 size = 0
             current.append((offset, length))
             size += length
         if size > 0:
-            _write_batch(handle, current, path)
-            yield path
+            yield write(current)
 
 
 def mapping_global(yaml_path: str, name: str) -> str | None:
@@ -478,15 +495,62 @@ class MappedBufrTankIngestor(BufrTankIngestor):
         self.bufr_yaml = self.mappings[0][0] if self.mappings else None
         self.split = load_dataset_split(tank_info.dataset)
 
+    # How worker processes start. "spawn" gives each a fresh interpreter, because the
+    # parent has started bufr's MPI app, which a forked child must not inherit.
+    start_method = "spawn"
+
     def process(self, file_path: str) -> None:
         tank_config = geode_config.bufr_tank
         max_bytes = tank_config.max_batch_bytes if tank_config else 0
+        workers = tank_config.decode_workers if tank_config else 1
         for bufr_yaml, data_type in self.mappings:
             self.bufr_yaml = bufr_yaml
             self.data_type = data_type
+            if workers > 1 and 0 < max_bytes < os.path.getsize(file_path):
+                self._process_in_parallel(file_path, max_bytes, workers)
+                continue
             for batch_path in iter_message_batches(file_path, max_bytes):
                 super().process(batch_path)
                 gc.collect()
+
+    def _process_in_parallel(
+        self, file_path: str, max_bytes: int, workers: int
+    ) -> None:
+        """Decode batches in worker processes and store them in file order.
+
+        Decoding is most of the time and each batch decodes on its own, but appends to
+        a store must be one at a time and in order, so only this process stores. At
+        most ``workers + 1`` batches are in flight, which bounds memory and disk. If a
+        batch fails, the batches before it are stored and the error is raised, as in
+        the serial path.
+        """
+        context = multiprocessing.get_context(self.start_method)
+        with (
+            tempfile.TemporaryDirectory(prefix="bufr_tank_") as work_dir,
+            concurrent.futures.ProcessPoolExecutor(workers, mp_context=context) as pool,
+        ):
+            pending: collections.deque = collections.deque()
+            try:
+                for batch_path in iter_message_batches(file_path, max_bytes, work_dir):
+                    future = pool.submit(
+                        _decode_batch, self.tank_info, self.bufr_yaml, batch_path
+                    )
+                    pending.append((batch_path, future))
+                    if len(pending) > workers:
+                        self._store_next(pending)
+                while pending:
+                    self._store_next(pending)
+            except BaseException:
+                pool.shutdown(wait=True, cancel_futures=True)
+                raise
+
+    def _store_next(self, pending: collections.deque) -> None:
+        batch_path, future = pending.popleft()
+        trees = future.result()
+        os.remove(batch_path)
+        self._store(trees)
+        del trees
+        gc.collect()
 
     def _process(self, file_path: str) -> xr.DataTree | dict[str, xr.DataTree]:
         # No table path: tanks carry their own NCEP tables, and passing one selects
@@ -535,6 +599,15 @@ class MappedBufrTankIngestor(BufrTankIngestor):
             for label, part in split_rows(tree, split, unlisted).items():
                 split_trees[f"{category}_{label}" if category else label] = part
         return split_trees
+
+
+def _decode_batch(
+    tank_info: BufrTankInfo, bufr_yaml: str, batch_path: str
+) -> xr.DataTree | dict[str, xr.DataTree]:
+    """Decode one batch in a worker process; see _process_in_parallel."""
+    ingestor = MappedBufrTankIngestor(tank_info)
+    ingestor.bufr_yaml = bufr_yaml
+    return ingestor._process(batch_path)
 
 
 for mapping_path in sorted(glob.glob(os.path.join(TanksConfigDir, "*.yaml"))):

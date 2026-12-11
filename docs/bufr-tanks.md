@@ -110,6 +110,21 @@ adding a tank can change the shared variable list for the others.
 Mnemonics starting with `.` are left out, with a comment in the YAML, because
 `bufr-query` cannot parse them yet.
 
+## Decoding in parallel
+
+Files larger than `max_batch_bytes` are decoded in batches of messages. Decoding with
+`bufr-query` is most of the ingest time (about 60–70% for ABI and VIIRS tanks), and each
+batch decodes on its own, so with `decode_workers` above 1 several batches are decoded at
+once in worker processes. Only the main process writes, one batch at a time and in file
+order, so the store is the same as with one worker.
+
+Each worker uses the memory of one batch, and finished batches wait in the main process
+until their turn, so plan on somewhat more than `decode_workers` times the one-worker
+peak. With 8 workers and 128 MB batches, one day of ABI clear-sky radiances
+(`b021/xx045`, 3.1 GB) took 10 minutes instead of 62 and peaked at 163 GB, and one day of
+VIIRS SST (`b012/xx023`, 10.8 GB) took 22 minutes instead of 158 and peaked at 223 GB.
+Files at or below `max_batch_bytes` are decoded in the main process as before.
+
 ## Known limitations
 
 - **GNSS-RO levels without a location.** About 2% of rows in the `gnssro_bending_angle`
