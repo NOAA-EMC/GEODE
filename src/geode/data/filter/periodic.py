@@ -21,8 +21,8 @@ class PeriodicFilter(AndFilter):
             return dt
 
         times = dt[TimeKey].values
-        start_time = times[0]
-        end_time = times[-1]
+        start_time = times.min()
+        end_time = times.max()
 
         mask = np.zeros_like(times, dtype=bool)
         current_time = start_time

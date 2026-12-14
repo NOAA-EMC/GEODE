@@ -9,6 +9,11 @@ from geode.data.manager.icechunk import AppendSchemaError, IceChunkDataManager
 
 def _tree(names, size=2):
     meta = xr.Dataset({name: ("Location", np.arange(size)) for name in names})
+    # put() requires observation times to build the time index.
+    meta["dateTime"] = (
+        "Location",
+        np.datetime64("2021-07-31T22:00:00", "s") + np.arange(size).astype("m8[s]"),
+    )
     root = xr.Dataset(coords={"Location": np.arange(size)})
     return xr.DataTree.from_dict({"/": root, "/MetaData": meta})
 

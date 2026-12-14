@@ -10,6 +10,8 @@ from geode.data.keys import ChannelKey
 
 @register_filter("channels")
 class ChannelFilter(AndFilter):
+    preserves_index = True
+
     def __init__(self, arg: Sequence[int]):
         super().__init__(arg)
 

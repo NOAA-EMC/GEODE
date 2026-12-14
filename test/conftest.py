@@ -11,7 +11,6 @@ import requests
 import xarray as xr
 
 from geode.configs.geode_config import geode_config
-from geode.data.keys import IsSortedFlag
 
 RequestTimeoutSeconds = 30
 
@@ -123,7 +122,6 @@ def use_data_lake(use_empty_data_lake):
             "/": xr.Dataset(
                 coords={"Location": np.arange(times.size)},
                 attrs={
-                    IsSortedFlag: True,
                     "history": (
                         "Created deterministic equatorial test stripe sweeping "
                         "eastward at one longitude slice per minute, with "

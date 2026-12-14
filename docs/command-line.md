@@ -4,8 +4,9 @@ Installing GEODE adds a `geode` command with two subcommands:
 
 ```text
 geode ingest ncep_dump_reader <dump_id> <start_date> <end_date>
+geode ingest bufr_tank_reader <tank_id> <start_date> <end_date>
 geode ingest wis2_listener
-geode admin [--list-ingestors] [--list-data-types]
+geode admin [--list-ingestors] [--list-data-types] [--list-bufr-tank-datasets]
 ```
 
 `geode --help`, `geode ingest --help`, and so on print usage for each level.
@@ -50,6 +51,31 @@ Reads `<ncep_dump.root_path>/gdas.YYYYMMDD/<path_template>` for each day and
 each cycle in `hours`. Auxiliary files are staged into the current directory.
 May be launched under MPI. Details: [Ingesting Data](ingesting-data.md#ncep-dump-files).
 
+## `geode ingest bufr_tank_reader`
+
+Ingest an NCEP BUFR tank for a range of UTC days.
+
+```bash
+geode ingest bufr_tank_reader <tank_id> <start_date> <end_date>
+```
+
+| Argument     | Description |
+|--------------|-------------|
+| `tank_id`    | Tank ID, `bAAA/xxBBB`, for example `b002/xx001`. |
+| `start_date` | First day, `YYYY-MM-DD`, UTC. |
+| `end_date`   | Last day, `YYYY-MM-DD`, UTC. **Inclusive.** |
+
+Example:
+
+```bash
+geode ingest bufr_tank_reader b002/xx001 2026-11-01 2026-11-05
+```
+
+The command prints the tank and its dataset name. Days with no file for the tank are
+skipped. Restricted and unmapped tanks exit with status 1 and an error message unless
+they are allowed in the [configuration](configuration.md#bufr_tank). Details:
+[BUFR Tanks](bufr-tanks.md).
+
 ## `geode ingest wis2_listener`
 
 Subscribe to the WIS2 broker, download announced BUFR files, and ingest those
@@ -69,15 +95,16 @@ seconds and then exits. Details:
 Administrative queries.
 
 ```bash
-geode admin [--list-ingestors] [--list-data-types]
+geode admin [--list-ingestors] [--list-data-types] [--list-bufr-tank-datasets]
 ```
 
 | Option              | Description |
 |---------------------|-------------|
 | `--list-ingestors`  | Print the ID of every registered ingestor, one per line. |
 | `--list-data-types` | Print every data type in the configured lake, one per line, sorted. These are the names accepted by `geode.get()`. |
+| `--list-bufr-tank-datasets` | Print every known BUFR tank with its dataset, format, and restriction. |
 
-Both options may be given together; ingestors are printed first. With no
+Options may be given together; output follows the order above. With no
 options, `geode admin` prints nothing.
 
 ```bash

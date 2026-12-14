@@ -51,7 +51,7 @@ class NetCDFDataManager(DataManager):
                 f"{year}_{month:02d}_{day:02d}.nc",
             )
 
-    def put(
+    def _put(
         self,
         data_type: str,
         data_tree: xr.DataTree,

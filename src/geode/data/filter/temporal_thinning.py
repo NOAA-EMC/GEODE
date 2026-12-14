@@ -9,7 +9,7 @@ import xarray as xr
 
 from geode.data.filter.base import AndFilter
 from geode.data.filter.factory import register_filter
-from geode.data.keys import IsSortedFlag, LocationKey, TimeKey
+from geode.data.keys import LocationKey, TimeKey
 
 
 def _to_nanoseconds(
@@ -99,7 +99,6 @@ class TemporalThinningFilter(AndFilter):
         super().__init__(arg)
 
     def apply(self, datatree: xr.DataTree) -> xr.DataTree:
-        was_sorted = bool(datatree.attrs.get(IsSortedFlag, False))
         time_key = self.arg.get("time_key", TimeKey)
         times = np.asarray(datatree[time_key].variable.values, dtype="datetime64[ns]")
 
@@ -109,7 +108,6 @@ class TemporalThinningFilter(AndFilter):
             result = datatree.map_over_datasets(
                 lambda ds: ds.isel({LocationKey: []}) if LocationKey in ds.dims else ds
             )
-            result.attrs[IsSortedFlag] = was_sorted
             return result
 
         if self.arg.get("interval") is None and self.arg.get("min_spacing") is None:
@@ -212,7 +210,6 @@ class TemporalThinningFilter(AndFilter):
                 ds.isel({LocationKey: selected}) if LocationKey in ds.dims else ds
             )
         )
-        result.attrs[IsSortedFlag] = was_sorted
         return result
 
     @classmethod

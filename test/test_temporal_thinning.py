@@ -6,13 +6,12 @@ import xarray as xr
 
 from geode.data.filter.base import ValidationError
 from geode.data.filter.temporal_thinning import TemporalThinningFilter
-from geode.data.keys import IsSortedFlag, LocationKey, TimeKey
+from geode.data.keys import LocationKey, TimeKey
 
 
 def _make_datatree(
     times: np.ndarray,
     *,
-    is_sorted: bool = True,
     time_key: str = TimeKey,
     extra_meta: dict[str, np.ndarray] | None = None,
 ) -> xr.DataTree:
@@ -34,7 +33,7 @@ def _make_datatree(
     dt = xr.DataTree.from_dict(
         {time_group: meta_ds, "ObsValue": obs_ds, "MetaDataStatic": static_ds}
     )
-    dt.attrs[IsSortedFlag] = is_sorted
+
     return dt
 
 
@@ -56,7 +55,7 @@ def test_temporal_thinning_1min_to_hourly_centered_on_hour(
         np.datetime64("2026-01-01T03:01:00", "us"),
         np.timedelta64(1, "m"),
     )
-    dt = _make_datatree(times, is_sorted=True)
+    dt = _make_datatree(times)
 
     filt = TemporalThinningFilter(filter_cfg)
     out_dt = filt.apply(dt)
@@ -73,7 +72,6 @@ def test_temporal_thinning_1min_to_hourly_centered_on_hour(
     np.testing.assert_array_equal(out_dt[TimeKey].variable.values, expected)
     assert out_dt["ObsValue"]["temperature"].sizes[LocationKey] == 4
     assert int(out_dt["MetaDataStatic"]["version"].values) == 1
-    assert out_dt.attrs[IsSortedFlag] is True
 
 
 def test_temporal_thinning_irregular_timestamps_nearest_to_hour() -> None:
@@ -120,7 +118,7 @@ def test_temporal_thinning_interval_align_start_and_strategies(
         ],
         dtype="datetime64[us]",
     )
-    dt = _make_datatree(times, is_sorted=False)
+    dt = _make_datatree(times)
 
     filt = TemporalThinningFilter(
         {"interval": "1h", "align": "start", "strategy": strategy}
@@ -129,7 +127,6 @@ def test_temporal_thinning_interval_align_start_and_strategies(
 
     expected = np.array([expected_ts], dtype="datetime64[us]")
     np.testing.assert_array_equal(out_dt[TimeKey].variable.values, expected)
-    assert out_dt.attrs[IsSortedFlag] is False
 
 
 def test_temporal_thinning_interval_random_is_deterministic() -> None:
@@ -219,7 +216,7 @@ def test_temporal_thinning_min_spacing_first_and_last_preserve_input_order() -> 
         ],
         dtype="datetime64[us]",
     )
-    dt = _make_datatree(times, is_sorted=False)
+    dt = _make_datatree(times)
 
     out_first = TemporalThinningFilter(
         {"min_spacing": "1h", "strategy": "first"}
@@ -235,7 +232,6 @@ def test_temporal_thinning_min_spacing_first_and_last_preserve_input_order() -> 
             dtype="datetime64[us]",
         ),
     )
-    assert out_first.attrs[IsSortedFlag] is False
 
     out_last = TemporalThinningFilter({"min_spacing": "1h", "strategy": "last"}).apply(
         dt
@@ -379,10 +375,9 @@ def test_temporal_thinning_profile_median_preserves_nanosecond_precision() -> No
 
 def test_temporal_thinning_all_nat_and_custom_time_key() -> None:
     nat_times = np.array(["NaT", "NaT"], dtype="datetime64[us]")
-    dt_nat = _make_datatree(nat_times, is_sorted=True)
+    dt_nat = _make_datatree(nat_times)
     out_nat = TemporalThinningFilter({"interval": "1h"}).apply(dt_nat)
     assert out_nat[TimeKey].sizes[LocationKey] == 0
-    assert out_nat.attrs[IsSortedFlag] is True
 
     custom_key = "MetaData/customTime"
     times = np.array(

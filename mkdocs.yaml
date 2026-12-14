@@ -71,6 +71,7 @@ nav:
   - User Guide:
       - Configuration: configuration.md
       - Ingesting Data: ingesting-data.md
+      - BUFR Tanks: bufr-tanks.md
       - Accessing Data: accessing-data.md
       - Filters: filters.md
       - Command Line: command-line.md

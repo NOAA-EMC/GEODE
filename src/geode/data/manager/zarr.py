@@ -64,7 +64,7 @@ class ZarrDataManager(DataManager):
                 f"{year}_{month:02d}_{day:02d}.zarr",
             )
 
-    def put(
+    def _put(
         self, data_type: str, data_tree: xr.DataTree, sub_type: str | None = None
     ) -> None:
         file_path = self.get_file_path(
