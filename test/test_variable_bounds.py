@@ -6,10 +6,10 @@ import xarray as xr
 
 from geode.data.filter.base import ValidationError
 from geode.data.filter.variable_bounds import VariableBoundsFilter
-from geode.data.keys import IsSortedFlag, LocationKey
+from geode.data.keys import LocationKey
 
 
-def _make_datatree(*, is_sorted: bool = True) -> xr.DataTree:
+def _make_datatree() -> xr.DataTree:
     obs_ds = xr.Dataset(
         {
             "airTemperature": (
@@ -53,7 +53,7 @@ def _make_datatree(*, is_sorted: bool = True) -> xr.DataTree:
     )
     static_ds = xr.Dataset({"version": xr.DataArray(1)})
 
-    dt = xr.DataTree.from_dict(
+    return xr.DataTree.from_dict(
         {
             "ObsValue": obs_ds,
             "MetaData": meta_ds,
@@ -62,12 +62,10 @@ def _make_datatree(*, is_sorted: bool = True) -> xr.DataTree:
             "MetaDataStatic": static_ds,
         }
     )
-    dt.attrs[IsSortedFlag] = is_sorted
-    return dt
 
 
 def test_comparison_operators() -> None:
-    dt = _make_datatree(is_sorted=True)
+    dt = _make_datatree()
 
     # gt / ge / lt / le
     out_gt = VariableBoundsFilter(
@@ -111,8 +109,7 @@ def test_comparison_operators() -> None:
         out_ne["ObsValue/airTemperature"].values, [295.0, 305.0, 310.0]
     )
 
-    # Metadata/static group and sort flag preserved
-    assert out_ge.attrs[IsSortedFlag] is True
+    # Metadata/static group preserved
     assert int(out_ge["MetaDataStatic"]["version"].values) == 1
 
 
@@ -194,7 +191,7 @@ def test_2d_channel_filter() -> None:
 
 
 def test_chained_conditions_and_empty_result() -> None:
-    dt = _make_datatree(is_sorted=False)
+    dt = _make_datatree()
 
     filt = VariableBoundsFilter(
         {
@@ -207,7 +204,6 @@ def test_chained_conditions_and_empty_result() -> None:
     )
     out = filt.apply(dt)
     np.testing.assert_array_equal(out["ObsValue/airTemperature"].values, [300.0])
-    assert out.attrs[IsSortedFlag] is False
 
     # No matching observations
     empty = VariableBoundsFilter(

@@ -7,7 +7,7 @@ import xarray as xr
 
 from geode.data.filter.base import AndFilter
 from geode.data.filter.factory import register_filter
-from geode.data.keys import IsSortedFlag, LocationKey
+from geode.data.keys import LocationKey
 
 _VALID_OPERATORS = frozenset(
     {"min", "max", "eq", "ne", "gt", "ge", "lt", "le", "between", "is_in", "not_in"}
@@ -102,7 +102,6 @@ class VariableBoundsFilter(AndFilter):
         super().__init__(arg)
 
     def apply(self, datatree: xr.DataTree) -> xr.DataTree:
-        was_sorted = bool(datatree.attrs.get(IsSortedFlag, False))
         conditions = _extract_conditions(self.arg)
 
         combined_mask: np.ndarray | None = None
@@ -117,13 +116,11 @@ class VariableBoundsFilter(AndFilter):
             return datatree
 
         selected = np.where(combined_mask)[0]
-        result = datatree.map_over_datasets(
+        return datatree.map_over_datasets(
             lambda ds: (
                 ds.isel({LocationKey: selected}) if LocationKey in ds.dims else ds
             )
         )
-        result.attrs[IsSortedFlag] = was_sorted
-        return result
 
     @classmethod
     def _validate(cls, arg: dict[str, Any]) -> None:
