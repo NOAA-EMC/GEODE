@@ -58,13 +58,14 @@ RUN git clone --branch "${BUFR_QUERY_REF}" --depth 1 \
     rm -rf /tmp/bufr-query
 
 # Install Python dependencies declared in pyproject.toml, plus setuptools for
-# editable installs without build isolation, pybind11 for bufr-query bindings,
+# editable installs without build isolation, plotting and Jupyter packages
+# for the example notebooks, pybind11 for bufr-query bindings,
 # and cloud storage CLIs for S3/GCS.
 COPY pyproject.toml /tmp/geode/pyproject.toml
 COPY src /tmp/geode/src
 COPY configs /tmp/geode/configs
 RUN python -m pip install --no-cache-dir --upgrade pip && \
-    python -m pip install --no-cache-dir "setuptools>=61,!=79.0.1" "/tmp/geode[dev]" pybind11==3.0.1 awscli==1.46.1 gsutil==5.37 && \
+    python -m pip install --no-cache-dir "setuptools>=61,!=79.0.1" "/tmp/geode[dev,notebooks]" pybind11==3.0.1 awscli==1.46.1 gsutil==5.37 && \
     rm -rf /tmp/geode
 
 # Set working directory

@@ -60,6 +60,9 @@ Either command installs the `geode` command-line entry point.
 
 Development extras (`.[dev]`): `pytest`, `pytest-cov`, `ruff`.
 
+Notebook extras (`.[notebooks]`): `matplotlib`, `cartopy`, `ipykernel`,
+`jupyterlab`, `nbclient`. The container image includes both sets of extras.
+
 Distance mode of the `thinning` and `superobbing` filters uses SciPy's k-d tree. In an
 environment without SciPy it falls back to a slower pure-Python search with the same result.
 

@@ -54,6 +54,7 @@ See [BUFR Tanks](docs/bufr-tanks.md) for how NCEP BUFR tanks are stored.
 
 - Required runtime dependencies are defined in `pyproject.toml` under `[project].dependencies`
 - Optional development dependencies are defined under `[project.optional-dependencies].dev`
+- Optional plotting and Jupyter dependencies for the example notebooks are defined under `[project.optional-dependencies].notebooks`
 
 ## Run tests
 
