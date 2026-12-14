@@ -16,11 +16,31 @@ def _make_datatree(*, is_sorted: bool = True) -> xr.DataTree:
                 LocationKey,
                 np.array([295.0, 300.0, 305.0, np.nan, 310.0]),
             ),
+            "brightnessTemperature": (
+                (LocationKey, "Channel"),
+                np.array(
+                    [
+                        [180.0, 250.0],
+                        [210.0, 260.0],
+                        [240.0, 270.0],
+                        [np.nan, 280.0],
+                        [290.0, 295.0],
+                    ]
+                ),
+            ),
+        }
+    )
+    meta_ds = xr.Dataset(
+        {
+            "stationIdentification": (
+                LocationKey,
+                np.array(["72403", "72202", "WFF", "72403", "94299"]),
+            ),
         }
     )
     qc_ds = xr.Dataset(
         {
-            "stationPressure": (LocationKey, np.array([0, 0, 1, 0, 0])),
+            "stationPressure": (LocationKey, np.array([0, 0, 1, 0, 2])),
         }
     )
     err_ds = xr.Dataset(
@@ -36,6 +56,7 @@ def _make_datatree(*, is_sorted: bool = True) -> xr.DataTree:
     dt = xr.DataTree.from_dict(
         {
             "ObsValue": obs_ds,
+            "MetaData": meta_ds,
             "EffectiveQC": qc_ds,
             "EffectiveError": err_ds,
             "MetaDataStatic": static_ds,
@@ -45,36 +66,134 @@ def _make_datatree(*, is_sorted: bool = True) -> xr.DataTree:
     return dt
 
 
-def test_variable_bounds_single_conditions() -> None:
+def test_comparison_operators() -> None:
     dt = _make_datatree(is_sorted=True)
 
-    # ObsValue/airTemperature >= 300
-    out_temp = VariableBoundsFilter(
+    # gt / ge / lt / le
+    out_gt = VariableBoundsFilter(
+        {"variable": "ObsValue/airTemperature", "gt": 300.0}
+    ).apply(dt)
+    np.testing.assert_array_equal(
+        out_gt["ObsValue/airTemperature"].values, [305.0, 310.0]
+    )
+
+    out_ge = VariableBoundsFilter(
         {"variable": "ObsValue/airTemperature", "ge": 300.0}
     ).apply(dt)
     np.testing.assert_array_equal(
-        out_temp["ObsValue/airTemperature"].values, np.array([300.0, 305.0, 310.0])
+        out_ge["ObsValue/airTemperature"].values, [300.0, 305.0, 310.0]
     )
-    assert out_temp.attrs[IsSortedFlag] is True
-    assert int(out_temp["MetaDataStatic"]["version"].values) == 1
 
-    # EffectiveQC/stationPressure == 0
-    out_qc = VariableBoundsFilter(
-        {"variable": "EffectiveQC/stationPressure", "eq": 0}
-    ).apply(dt)
-    assert out_qc["EffectiveQC/stationPressure"].sizes[LocationKey] == 4
-
-    # EffectiveError/brightnessTemperature between 0.1 and 1.0 (min/max style)
-    out_err = VariableBoundsFilter(
-        {"variable": "EffectiveError/brightnessTemperature", "min": 0.1, "max": 1.0}
+    out_lt = VariableBoundsFilter(
+        {"variable": "ObsValue/airTemperature", "lt": 305.0}
     ).apply(dt)
     np.testing.assert_array_equal(
-        out_err["EffectiveError/brightnessTemperature"].values,
-        np.array([0.5, 0.1, 0.8, 0.5]),
+        out_lt["ObsValue/airTemperature"].values, [295.0, 300.0]
+    )
+
+    out_le = VariableBoundsFilter(
+        {"variable": "ObsValue/airTemperature", "le": 305.0}
+    ).apply(dt)
+    np.testing.assert_array_equal(
+        out_le["ObsValue/airTemperature"].values, [295.0, 300.0, 305.0]
+    )
+
+    # eq / ne (ne drops NaN on floats)
+    out_eq = VariableBoundsFilter(
+        {"variable": "EffectiveQC/stationPressure", "eq": 0}
+    ).apply(dt)
+    assert out_eq["EffectiveQC/stationPressure"].sizes[LocationKey] == 3
+
+    out_ne = VariableBoundsFilter(
+        {"variable": "ObsValue/airTemperature", "ne": 300.0}
+    ).apply(dt)
+    np.testing.assert_array_equal(
+        out_ne["ObsValue/airTemperature"].values, [295.0, 305.0, 310.0]
+    )
+
+    # Metadata/static group and sort flag preserved
+    assert out_ge.attrs[IsSortedFlag] is True
+    assert int(out_ge["MetaDataStatic"]["version"].values) == 1
+
+
+def test_is_in_and_not_in() -> None:
+    dt = _make_datatree()
+
+    # String station IDs: is_in
+    out_in = VariableBoundsFilter(
+        {"variable": "MetaData/stationIdentification", "is_in": ["72403", "WFF"]}
+    ).apply(dt)
+    np.testing.assert_array_equal(
+        out_in["MetaData/stationIdentification"].values,
+        np.array(["72403", "WFF", "72403"]),
+    )
+
+    # String station IDs: not_in
+    out_not_in = VariableBoundsFilter(
+        {"variable": "MetaData/stationIdentification", "not_in": ["72403", "WFF"]}
+    ).apply(dt)
+    np.testing.assert_array_equal(
+        out_not_in["MetaData/stationIdentification"].values,
+        np.array(["72202", "94299"]),
+    )
+
+    # Numeric not_in (also excludes NaN)
+    out_float = VariableBoundsFilter(
+        {"variable": "ObsValue/airTemperature", "not_in": [295.0, 310.0]}
+    ).apply(dt)
+    np.testing.assert_array_equal(
+        out_float["ObsValue/airTemperature"].values,
+        np.array([300.0, 305.0]),
+    )
+
+    # Integer is_in
+    out_qc = VariableBoundsFilter(
+        {"variable": "EffectiveQC/stationPressure", "is_in": [1, 2]}
+    ).apply(dt)
+    np.testing.assert_array_equal(out_qc["EffectiveQC/stationPressure"].values, [1, 2])
+
+
+@pytest.mark.parametrize(
+    ("inclusive", "expected"),
+    [
+        ("both", [0.5, 0.1, 0.8, 0.5]),
+        ("left", [0.5, 0.1, 0.8, 0.5]),
+        ("right", [0.5, 0.8, 0.5]),
+        ("neither", [0.5, 0.8, 0.5]),
+    ],
+)
+def test_between_and_inclusive_modes(inclusive: str, expected: list[float]) -> None:
+    dt = _make_datatree()
+    out = VariableBoundsFilter(
+        {
+            "variable": "EffectiveError/brightnessTemperature",
+            "between": [0.1, 1.0],
+            "inclusive": inclusive,
+        }
+    ).apply(dt)
+    np.testing.assert_array_equal(
+        out["EffectiveError/brightnessTemperature"].values, np.array(expected)
     )
 
 
-def test_variable_bounds_chained_conditions() -> None:
+def test_2d_channel_filter() -> None:
+    dt = _make_datatree()
+    out = VariableBoundsFilter(
+        {
+            "variable": "ObsValue/brightnessTemperature",
+            "channel": 0,
+            "between": [200.0, 280.0],
+        }
+    ).apply(dt)
+    # Channel 0 values are [180, 210, 240, nan, 290] -> keeps indices 1, 2
+    np.testing.assert_array_equal(
+        out["ObsValue/brightnessTemperature"].isel(Channel=0).values,
+        np.array([210.0, 240.0]),
+    )
+    assert out["ObsValue/brightnessTemperature"].sizes["Channel"] == 2
+
+
+def test_chained_conditions_and_empty_result() -> None:
     dt = _make_datatree(is_sorted=False)
 
     filt = VariableBoundsFilter(
@@ -82,35 +201,27 @@ def test_variable_bounds_chained_conditions() -> None:
             "conditions": [
                 {"variable": "ObsValue/airTemperature", "ge": 300.0},
                 {"variable": "EffectiveQC/stationPressure", "eq": 0},
-                {
-                    "variable": "EffectiveError/brightnessTemperature",
-                    "between": [0.1, 1.0],
-                },
+                {"variable": "MetaData/stationIdentification", "not_in": ["72403"]},
             ]
         }
     )
     out = filt.apply(dt)
-
-    # Only index 1 satisfies all three: temp=300.0, qc=0, err=0.1
-    np.testing.assert_array_equal(
-        out["ObsValue/airTemperature"].values, np.array([300.0])
-    )
+    np.testing.assert_array_equal(out["ObsValue/airTemperature"].values, [300.0])
     assert out.attrs[IsSortedFlag] is False
 
-
-def test_variable_bounds_inclusive_modes() -> None:
-    dt = _make_datatree()
-    out = VariableBoundsFilter(
-        {
-            "variable": "EffectiveError/brightnessTemperature",
-            "min": 0.1,
-            "max": 1.0,
-            "inclusive": "neither",
-        }
+    # No matching observations
+    empty = VariableBoundsFilter(
+        {"variable": "MetaData/stationIdentification", "eq": "NON_EXISTENT"}
     ).apply(dt)
-    np.testing.assert_array_equal(
-        out["EffectiveError/brightnessTemperature"].values, np.array([0.5, 0.8, 0.5])
-    )
+    assert empty["ObsValue/airTemperature"].sizes[LocationKey] == 0
+
+
+def test_channel_error_on_1d_variable() -> None:
+    dt = _make_datatree()
+    with pytest.raises(ValueError, match="no 'Channel' dimension"):
+        VariableBoundsFilter(
+            {"variable": "ObsValue/airTemperature", "channel": 0, "ge": 250.0}
+        ).apply(dt)
 
 
 @pytest.mark.parametrize(
@@ -124,7 +235,10 @@ def test_variable_bounds_inclusive_modes() -> None:
         {"variable": "ObsValue/airTemperature", "between": [10, 5]},
         {"variable": "ObsValue/airTemperature", "between": [1]},
         {"variable": "ObsValue/airTemperature", "between": [0, 1], "inclusive": "all"},
-        {"variable": "ObsValue/airTemperature", "isin": []},
+        {"variable": "ObsValue/airTemperature", "is_in": []},
+        {"variable": "ObsValue/airTemperature", "not_in": []},
+        {"variable": "ObsValue/brightnessTemperature", "channel": "0", "ge": 200},
+        {"variable": "ObsValue/brightnessTemperature", "channel": True, "ge": 200},
         {"conditions": []},
         {"conditions": [{"variable": "ObsValue/airTemperature", "ge": 300}], "eq": 1},
     ],
