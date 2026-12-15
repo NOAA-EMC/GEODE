@@ -44,6 +44,8 @@ def _evaluate_condition(
         )
 
     values = np.asarray(da.variable.values)
+    if values.dtype.kind == "S":
+        values = values.astype("U")
     mask = np.ones(len(values), dtype=bool)
     inclusive = cond.get("inclusive", "both")
 
@@ -166,10 +168,17 @@ class VariableBoundsFilter(AndFilter):
                         f"Condition {idx}: 'channel' must be an integer index, got {ch!r}."
                     )
 
-            if "min" in cond and "max" in cond and cond["min"] > cond["max"]:
-                cls._validation_error(
-                    f"Condition {idx}: 'min' ({cond['min']}) exceeds 'max' ({cond['max']})."
-                )
+            if "min" in cond and "max" in cond:
+                try:
+                    bounds_reversed = cond["min"] > cond["max"]
+                except TypeError:
+                    cls._validation_error(
+                        f"Condition {idx}: 'min' and 'max' must be comparable."
+                    )
+                if bounds_reversed:
+                    cls._validation_error(
+                        f"Condition {idx}: 'min' ({cond['min']}) exceeds 'max' ({cond['max']})."
+                    )
 
             if "between" in cond:
                 bounds = cond["between"]
@@ -178,7 +187,13 @@ class VariableBoundsFilter(AndFilter):
                         f"Condition {idx}: 'between' must be a 2-element [low, high] sequence."
                     )
                 low, high = bounds
-                if low > high:
+                try:
+                    bounds_reversed = low > high
+                except TypeError:
+                    cls._validation_error(
+                        f"Condition {idx}: 'between' bounds must be comparable."
+                    )
+                if bounds_reversed:
                     cls._validation_error(
                         f"Condition {idx}: 'between' lower bound ({low}) "
                         f"exceeds upper bound ({high})."

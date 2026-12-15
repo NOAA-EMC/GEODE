@@ -228,6 +228,8 @@ def test_channel_error_on_1d_variable() -> None:
         {"variable": "", "ge": 300},
         {"variable": "ObsValue/airTemperature", "unknown_op": 1},
         {"variable": "ObsValue/airTemperature", "min": 10, "max": 5},
+        {"variable": "ObsValue/airTemperature", "min": 250, "max": "310"},
+        {"variable": "ObsValue/airTemperature", "between": [250, "310"]},
         {"variable": "ObsValue/airTemperature", "between": [10, 5]},
         {"variable": "ObsValue/airTemperature", "between": [1]},
         {"variable": "ObsValue/airTemperature", "between": [0, 1], "inclusive": "all"},
@@ -242,3 +244,33 @@ def test_channel_error_on_1d_variable() -> None:
 def test_variable_bounds_validation_errors(bad_cfg: dict) -> None:
     with pytest.raises(ValidationError):
         VariableBoundsFilter(bad_cfg)
+
+
+def test_byte_string_normalization() -> None:
+    dt = xr.DataTree.from_dict(
+        {
+            "MetaData": xr.Dataset(
+                {
+                    "stationIdentification": (
+                        LocationKey,
+                        np.array([b"72403", b"72202", b"WFF"], dtype="S5"),
+                    )
+                }
+            )
+        }
+    )
+
+    out_eq = VariableBoundsFilter(
+        {"variable": "MetaData/stationIdentification", "eq": "72403"}
+    ).apply(dt)
+    assert out_eq["MetaData/stationIdentification"].sizes[LocationKey] == 1
+
+    out_in = VariableBoundsFilter(
+        {"variable": "MetaData/stationIdentification", "is_in": ["72403", "WFF"]}
+    ).apply(dt)
+    assert out_in["MetaData/stationIdentification"].sizes[LocationKey] == 2
+
+    out_not_in = VariableBoundsFilter(
+        {"variable": "MetaData/stationIdentification", "not_in": ["72403", "WFF"]}
+    ).apply(dt)
+    assert out_not_in["MetaData/stationIdentification"].sizes[LocationKey] == 1
