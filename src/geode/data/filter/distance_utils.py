@@ -161,6 +161,88 @@ def latlon_to_cartesian(lats: np.ndarray, lons: np.ndarray) -> np.ndarray:
     )
 
 
+def _nearest_leader_ids(
+    xyz: np.ndarray,
+    leaders_xyz: np.ndarray,
+    leader_indices: list[int],
+    chord: float,
+) -> np.ndarray:
+    """Index of the nearest leader for every point, without SciPy.
+
+    Gives the same assignment as a k-d tree query. Points are binned into voxels of
+    width ``chord``. Every point is within ``2 * chord`` of some leader: it is within
+    ``chord`` of the first point of its sub-voxel, which is a leader or within ``chord``
+    of one. So its nearest leader is at most two voxels away on each axis. Searching
+    the 27 voxels around a point finds every leader within ``chord``, so when the best
+    of those is within ``chord`` it is the nearest. Otherwise the search widens to the
+    125 voxels within two.
+    """
+    chord_sq = chord * chord
+    coarse = np.floor(xyz / chord).astype(np.int64)
+    near = tuple(
+        (dx, dy, dz) for dx in (-1, 0, 1) for dy in (-1, 0, 1) for dz in (-1, 0, 1)
+    )
+    wide = tuple(
+        (dx, dy, dz)
+        for dx in range(-2, 3)
+        for dy in range(-2, 3)
+        for dz in range(-2, 3)
+    )
+
+    # Leaders by their own voxel, and by every voxel within one of it
+    own: dict[tuple[int, int, int], list[tuple[int, float, float, float]]] = {}
+    nearby: dict[tuple[int, int, int], list[tuple[int, float, float, float]]] = {}
+    for cid, (lx, ly, lz, vx, vy, vz) in enumerate(
+        zip(
+            leaders_xyz[:, 0].tolist(),
+            leaders_xyz[:, 1].tolist(),
+            leaders_xyz[:, 2].tolist(),
+            coarse[leader_indices, 0].tolist(),
+            coarse[leader_indices, 1].tolist(),
+            coarse[leader_indices, 2].tolist(),
+        )
+    ):
+        entry = (cid, lx, ly, lz)
+        own.setdefault((vx, vy, vz), []).append(entry)
+        for dx, dy, dz in near:
+            nearby.setdefault((vx + dx, vy + dy, vz + dz), []).append(entry)
+
+    def closest(px, py, pz, candidates, best_cid, best_d):
+        for cid, lx, ly, lz in candidates:
+            d = (px - lx) ** 2 + (py - ly) ** 2 + (pz - lz) ** 2
+            if d < best_d:
+                best_d = d
+                best_cid = cid
+        return best_cid, best_d
+
+    ids = [0] * len(xyz)
+    for idx, (px, py, pz, vx, vy, vz) in enumerate(
+        zip(
+            xyz[:, 0].tolist(),
+            xyz[:, 1].tolist(),
+            xyz[:, 2].tolist(),
+            coarse[:, 0].tolist(),
+            coarse[:, 1].tolist(),
+            coarse[:, 2].tolist(),
+        )
+    ):
+        best_cid, best_d = closest(
+            px, py, pz, nearby.get((vx, vy, vz), ()), -1, math.inf
+        )
+        if best_d > chord_sq:
+            for dx, dy, dz in wide:
+                best_cid, best_d = closest(
+                    px,
+                    py,
+                    pz,
+                    own.get((vx + dx, vy + dy, vz + dz), ()),
+                    best_cid,
+                    best_d,
+                )
+        ids[idx] = best_cid
+    return np.array(ids, dtype=np.int64)
+
+
 def cluster_by_distance_flat(
     lats: np.ndarray,
     lons: np.ndarray,
@@ -283,44 +365,7 @@ def cluster_by_distance_flat(
         _, cluster_ids = tree.query(xyz, k=1, workers=-1)
         cluster_ids = np.asarray(cluster_ids, dtype=np.int64)
     else:
-        obs_coarse = np.floor(xyz / chord).astype(np.int64)
-        voxel_leaders_id: dict[
-            tuple[int, int, int], list[tuple[int, float, float, float]]
-        ] = {}
-        for cid, (lx, ly, lz, vx, vy, vz) in enumerate(
-            zip(
-                leaders_xyz[:, 0].tolist(),
-                leaders_xyz[:, 1].tolist(),
-                leaders_xyz[:, 2].tolist(),
-                obs_coarse[leader_indices, 0].tolist(),
-                obs_coarse[leader_indices, 1].tolist(),
-                obs_coarse[leader_indices, 2].tolist(),
-            )
-        ):
-            for dx, dy, dz in neighbor_offsets:
-                voxel_leaders_id.setdefault((vx + dx, vy + dy, vz + dz), []).append(
-                    (cid, lx, ly, lz)
-                )
-        cids_list = [0] * n_obs
-        for idx, (px, py, pz, vx, vy, vz) in enumerate(
-            zip(
-                xyz[:, 0].tolist(),
-                xyz[:, 1].tolist(),
-                xyz[:, 2].tolist(),
-                obs_coarse[:, 0].tolist(),
-                obs_coarse[:, 1].tolist(),
-                obs_coarse[:, 2].tolist(),
-            )
-        ):
-            best_cid = 0
-            best_d = 1e9
-            for cid, lx, ly, lz in voxel_leaders_id[(vx, vy, vz)]:
-                d = (px - lx) ** 2 + (py - ly) ** 2 + (pz - lz) ** 2
-                if d < best_d:
-                    best_d = d
-                    best_cid = cid
-            cids_list[idx] = best_cid
-        cluster_ids = np.array(cids_list, dtype=np.int64)
+        cluster_ids = _nearest_leader_ids(xyz, leaders_xyz, leader_indices, chord)
 
     flat_indices = np.argsort(cluster_ids, kind="stable").astype(np.int64, copy=False)
     sorted_ids = cluster_ids[flat_indices]
