@@ -137,7 +137,7 @@ def _normalize_temporal_operand(
             value = value.to_datetime64()
         elif isinstance(value, datetime.datetime):
             if value.tzinfo is not None:
-                value = value.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+                value = value.astimezone(datetime.UTC).replace(tzinfo=None)
             value = np.datetime64(value)
         elif isinstance(value, datetime.date):
             value = np.datetime64(value)
@@ -182,7 +182,7 @@ def _evaluate_condition(
         ) from exc
 
     if not isinstance(da, xr.DataArray):
-        raise ValueError(
+        raise TypeError(
             f"VariableBoundsFilter: {var_key!r} must refer to a DataArray, "
             f"got {type(da).__name__}."
         )

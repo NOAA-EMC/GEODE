@@ -232,7 +232,7 @@ class TestValidation:
                     "variable": "ObsValue/t",
                     "between": [
                         datetime.date(2025, 1, 1),
-                        datetime.datetime(2025, 1, 2),
+                        datetime.datetime(2025, 1, 2, tzinfo=datetime.UTC),
                     ],
                 }
             )
@@ -658,7 +658,7 @@ class TestTemporalOperands:
         dt = _make_dt({"MetaData": {"time": ((LocationKey,), times)}})
 
         for operand in (
-            datetime.datetime(2025, 1, 2, 12, 0),
+            datetime.datetime(2025, 1, 2, 12, 0),  # noqa: DTZ001
             pd.Timestamp("2025-01-02 12:00:00"),
             "2025-01-02T12:00:00",
         ):
@@ -671,7 +671,7 @@ class TestTemporalOperands:
         "out_of_range",
         [
             datetime.date(9999, 12, 31),
-            datetime.datetime(9999, 12, 31, 23, 59, 59),
+            datetime.datetime(9999, 12, 31, 23, 59, 59, tzinfo=datetime.UTC),
             datetime.date(1, 1, 1),
             np.datetime64("9999-12-31"),
             "9999-12-31T00:00:00Z",
@@ -698,12 +698,18 @@ class TestTemporalOperands:
         dt = _make_dt({"MetaData": {"day": ((LocationKey,), days)}})
 
         res_eq = VariableBoundsFilter(
-            {"variable": "MetaData/day", "eq": datetime.datetime(2025, 1, 2, 12, 0)}
+            {
+                "variable": "MetaData/day",
+                "eq": datetime.datetime(2025, 1, 2, 12, 0, tzinfo=datetime.UTC),
+            }
         ).apply(dt)
         assert res_eq["MetaData/day"].sizes[LocationKey] == 0
 
         res_lt = VariableBoundsFilter(
-            {"variable": "MetaData/day", "lt": datetime.datetime(2025, 1, 2, 12, 0)}
+            {
+                "variable": "MetaData/day",
+                "lt": datetime.datetime(2025, 1, 2, 12, 0, tzinfo=datetime.UTC),
+            }
         ).apply(dt)
         assert res_lt is dt
 
@@ -820,9 +826,9 @@ class TestErrors:
         assert "EffectiveQC/stationPressure" in msg
         assert "'variables'" in msg
 
-    def test_group_node_raises_value_error(self):
+    def test_group_node_raises_type_error(self):
         dt = _make_dt({"ObsValue": {"t": ((LocationKey,), np.array([270.0]))}})
-        with pytest.raises(ValueError, match="must refer to a DataArray"):
+        with pytest.raises(TypeError, match="must refer to a DataArray"):
             VariableBoundsFilter({"variable": "ObsValue", "gt": 0.0}).apply(dt)
 
     def test_incompatible_operand_type_raises_value_error(self):
