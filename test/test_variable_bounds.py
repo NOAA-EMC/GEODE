@@ -107,9 +107,7 @@ class TestValidation:
         with pytest.raises(ValidationError, match="at least one operator"):
             VariableBoundsFilter({"variable": "ObsValue/t"})
 
-    @pytest.mark.parametrize(
-        "op", ["min", "max", "eq", "ne", "gt", "ge", "lt", "le"]
-    )
+    @pytest.mark.parametrize("op", ["min", "max", "eq", "ne", "gt", "ge", "lt", "le"])
     @pytest.mark.parametrize(
         "bad_val", [[250, 300], (250, 300), {"a": 1}, np.array([1, 2]), None]
     )
@@ -174,9 +172,7 @@ class TestValidation:
         with pytest.raises(ValidationError, match="must not contain NaN or NaT"):
             VariableBoundsFilter({"variable": "ObsValue/t", "is_in": [1, missing_val]})
         with pytest.raises(ValidationError, match="must not contain NaN or NaT"):
-            VariableBoundsFilter(
-                {"variable": "ObsValue/t", "not_in": [1, missing_val]}
-            )
+            VariableBoundsFilter({"variable": "ObsValue/t", "not_in": [1, missing_val]})
 
     @pytest.mark.parametrize("bad_inclusive", [[], {}, 123, None, True, "open"])
     def test_rejects_unhashable_and_invalid_inclusive_as_validation_error(
@@ -256,13 +252,9 @@ class TestValidation:
         assert res_bt["MetaData/name"].values.tolist() == ["a", "b"]
 
         with pytest.raises(ValidationError, match="exceeds 'max'"):
-            VariableBoundsFilter(
-                {"variable": "MetaData/name", "min": b"z", "max": "b"}
-            )
+            VariableBoundsFilter({"variable": "MetaData/name", "min": b"z", "max": "b"})
         with pytest.raises(ValidationError, match="lower bound .* exceeds upper bound"):
-            VariableBoundsFilter(
-                {"variable": "MetaData/name", "between": [b"z", "b"]}
-            )
+            VariableBoundsFilter({"variable": "MetaData/name", "between": [b"z", "b"]})
 
     @pytest.mark.parametrize(
         "bad_channel", [True, False, np.bool_(True), 1.5, "0", None]
@@ -308,9 +300,7 @@ class TestInclusiveSemantics:
         np.testing.assert_array_equal(res_minmax["ObsValue/x"].values, expected)
 
     def test_single_bound_allows_both_and_neither(self):
-        dt = _make_dt(
-            {"ObsValue": {"x": ((LocationKey,), np.array([1.0, 2.0, 3.0]))}}
-        )
+        dt = _make_dt({"ObsValue": {"x": ((LocationKey,), np.array([1.0, 2.0, 3.0]))}})
         np.testing.assert_array_equal(
             VariableBoundsFilter(
                 {"variable": "ObsValue/x", "min": 2.0, "inclusive": "both"}
@@ -477,9 +467,9 @@ class TestMissingValuesAndObjectDtype:
     ):
         arr = np.array(["a", None, "b", np.nan, "c"], dtype=object)
         dt = _make_dt({"MetaData": {"station": ((LocationKey,), arr)}})
-        result = VariableBoundsFilter(
-            {"variable": "MetaData/station", **kwargs}
-        ).apply(dt)
+        result = VariableBoundsFilter({"variable": "MetaData/station", **kwargs}).apply(
+            dt
+        )
         assert result["MetaData/station"].values.tolist() == expected
 
     def test_all_none_object_array_returns_empty_without_error(self):
@@ -731,9 +721,9 @@ class TestTemporalOperands:
         ).apply(dt)
         np.testing.assert_array_equal(res_pd["MetaData/lead"].values, deltas[1:2])
 
-        res_str = VariableBoundsFilter(
-            {"variable": "MetaData/lead", "ge": "2h"}
-        ).apply(dt)
+        res_str = VariableBoundsFilter({"variable": "MetaData/lead", "ge": "2h"}).apply(
+            dt
+        )
         np.testing.assert_array_equal(res_str["MetaData/lead"].values, deltas[1:])
 
 
@@ -787,9 +777,7 @@ class TestChannels:
     def test_empty_channel_dim_raises_index_error(self):
         bt = np.zeros((3, 0))
         dt = _make_dt({"ObsValue": {"bt": ((LocationKey, "Channel"), bt)}})
-        flt = VariableBoundsFilter(
-            {"variable": "ObsValue/bt", "channel": 0, "gt": 0.0}
-        )
+        flt = VariableBoundsFilter({"variable": "ObsValue/bt", "channel": 0, "gt": 0.0})
         with pytest.raises(IndexError, match=r"size 0"):
             flt.apply(dt)
 
@@ -824,9 +812,7 @@ class TestChannels:
 class TestErrors:
     def test_missing_variable_raises_readable_lookup_error(self):
         dt = _make_dt({"ObsValue": {"t": ((LocationKey,), np.array([270.0]))}})
-        flt = VariableBoundsFilter(
-            {"variable": "EffectiveQC/stationPressure", "eq": 0}
-        )
+        flt = VariableBoundsFilter({"variable": "EffectiveQC/stationPressure", "eq": 0})
         with pytest.raises(LookupError) as exc_info:
             flt.apply(dt)
         msg = str(exc_info.value)
@@ -1049,6 +1035,7 @@ class TestApplyIntegration:
         np.testing.assert_array_equal(result["ObsValue/t"].values, [260.0])
         np.testing.assert_array_equal(result["EffectiveQC/qc"].values, [0])
 
+
 # ---------------------------------------------------------------------------
 # All-pass, empty selection, and inherited root Location coordinates
 # ---------------------------------------------------------------------------
@@ -1057,18 +1044,14 @@ class TestApplyIntegration:
 class TestSelectionBehavior:
     def test_all_pass_returns_exact_input_datatree(self):
         dt = _make_dt({"ObsValue": {"t": ((LocationKey,), np.array([270.0, 280.0]))}})
-        result = VariableBoundsFilter({"variable": "ObsValue/t", "gt": 200.0}).apply(
-            dt
-        )
+        result = VariableBoundsFilter({"variable": "ObsValue/t", "gt": 200.0}).apply(dt)
         assert result is dt
 
     def test_already_empty_datatree_returns_exact_input(self):
         dt = _make_dt(
             {"ObsValue": {"t": ((LocationKey,), np.array([], dtype=np.float32))}}
         )
-        result = VariableBoundsFilter({"variable": "ObsValue/t", "gt": 200.0}).apply(
-            dt
-        )
+        result = VariableBoundsFilter({"variable": "ObsValue/t", "gt": 200.0}).apply(dt)
         assert result is dt
 
     def test_empty_selection_preserves_schema(self):
@@ -1078,9 +1061,7 @@ class TestSelectionBehavior:
             attrs={"units": "K"},
         )
         dt = xr.DataTree.from_dict({"/ObsValue": xr.Dataset({"t": da})})
-        result = VariableBoundsFilter({"variable": "ObsValue/t", "gt": 500.0}).apply(
-            dt
-        )
+        result = VariableBoundsFilter({"variable": "ObsValue/t", "gt": 500.0}).apply(dt)
         out = result["ObsValue/t"]
         assert out.sizes[LocationKey] == 0
         assert out.dtype == np.float32
@@ -1095,9 +1076,7 @@ class TestSelectionBehavior:
             },
             location_coord=np.array([10, 20, 30]),
         )
-        result = VariableBoundsFilter({"variable": "ObsValue/t", "ge": 280.0}).apply(
-            dt
-        )
+        result = VariableBoundsFilter({"variable": "ObsValue/t", "ge": 280.0}).apply(dt)
         np.testing.assert_array_equal(result[LocationKey].values, [20, 30])
         np.testing.assert_array_equal(result["ObsValue/t"].values, [280.0, 290.0])
         assert LocationKey not in result["ObsValue"].to_dataset(inherit=False).coords
