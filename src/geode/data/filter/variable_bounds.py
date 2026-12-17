@@ -325,7 +325,9 @@ class VariableBoundsFilter(AndFilter):
         combined_mask = _evaluate_condition(dt, conditions[0])
         for cond in conditions[1:]:
             cond_mask = _evaluate_condition(dt, cond)
-            combined_mask, cond_mask = xr.align(combined_mask, cond_mask, join="exact")
+            combined_mask, cond_mask = xr.align(
+                combined_mask, cond_mask, join="exact"
+            )
             combined_mask = combined_mask & cond_mask
 
         try:
