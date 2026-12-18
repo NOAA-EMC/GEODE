@@ -1,4 +1,5 @@
 import os
+import pathlib
 
 import icechunk as ic
 import numpy as np
@@ -441,3 +442,71 @@ def test_rows_that_do_not_divide_into_reports_raise():
 
     with pytest.raises(ValueError, match="do not divide"):
         drop_empty_rows(datasets, LEVELS, reports=2)
+
+
+def test_batches_in_a_work_dir_are_separate_files_kept_for_the_caller(tmp_path):
+    table = _bufr_message(11)
+    data = [_bufr_message(0, bytes([n]) * 30) for n in range(3)]
+    path = tmp_path / "tank"
+    path.write_bytes(table + b"".join(data))
+    work_dir = tmp_path / "work"
+    work_dir.mkdir()
+
+    seen = list(
+        bufr_tank.iter_message_batches(str(path), len(data[0]) + 1, str(work_dir))
+    )
+
+    assert len(set(seen)) == 3
+    contents = [pathlib.Path(batch).read_bytes() for batch in seen]
+    assert contents == _batches(path, len(data[0]) + 1)
+
+
+def _decode_last_byte(tank_info, bufr_yaml, batch_path):
+    """Stand-in for _decode_batch: later batches finish first."""
+    import time
+
+    last = pathlib.Path(batch_path).read_bytes()[-1]
+    if last == 0xEE:
+        raise ValueError("bad batch")
+    time.sleep(0.2 / (last + 1))
+    return last
+
+
+def _parallel_ingestor(monkeypatch, stored):
+    monkeypatch.setattr(bufr_tank, "_decode_batch", _decode_last_byte)
+    ingestor = object.__new__(bufr_tank.MappedBufrTankIngestor)
+    ingestor.tank_info, ingestor.bufr_yaml = None, "mapping.yaml"
+    ingestor._store = stored.append
+    return ingestor
+
+
+def test_parallel_decoding_stores_batches_in_file_order(tmp_path, monkeypatch):
+    data = [_bufr_message(0, bytes([n]) * 30) for n in range(6)]
+    path = tmp_path / "tank"
+    path.write_bytes(b"".join(data))
+    stored = []
+    ingestor = _parallel_ingestor(monkeypatch, stored)
+    removed = []
+    monkeypatch.setattr(
+        bufr_tank.os, "remove", lambda p: (removed.append(p), os.unlink(p))
+    )
+
+    ingestor._process_in_parallel(str(path), len(data[0]) + 1, workers=3)
+
+    assert stored == list(range(6))
+    assert len(removed) == 6 and not any(os.path.exists(p) for p in removed)
+
+
+def test_parallel_decoding_stores_batches_before_a_failure_then_raises(
+    tmp_path, monkeypatch
+):
+    data = [_bufr_message(0, bytes([n]) * 30) for n in (0, 1, 0xEE, 3, 4)]
+    path = tmp_path / "tank"
+    path.write_bytes(b"".join(data))
+    stored = []
+    ingestor = _parallel_ingestor(monkeypatch, stored)
+
+    with pytest.raises(ValueError, match="bad batch"):
+        ingestor._process_in_parallel(str(path), len(data[0]) + 1, workers=2)
+
+    assert stored == [0, 1]
